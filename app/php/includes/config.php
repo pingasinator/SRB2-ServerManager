@@ -8,7 +8,6 @@ define('DBPASS', '');
 define('Perm', '');
 define('addonsFolder',"./app/srb2/.srb2/addons/");
 
-
 /**
  * Autoloader
  *
