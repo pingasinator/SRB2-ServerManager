@@ -117,6 +117,7 @@ async function init_server_config(){
     });
 
     let res = req.json();
+
     return await res.then((data) => {
 
         server_name = data.Name
@@ -272,8 +273,9 @@ async function init_server_gametype_selector(selector,selectedValue){
 
     if(req.ok){
         let res = req.json();
+        console.log(res);
         
-        let typeSelected = "co-op";
+        let typeSelected = "Co-op";
         let listGametypes = res.then((data) =>{
             data.map((gametype) => {
                 content += `<option ${gametype.identifier === selectedValue ? "selected" : ""} value="${gametype.identifier}">${gametype.name}</option>`;
@@ -298,13 +300,12 @@ async function init_map_selector(selectorId,typeSelected,selectedValue){
         body: new URLSearchParams({manage:"API",action:"get_server_maps_with_gametype",Name:server_name,TypeOfLevel:typeSelected})
     });
 
-
     if(req.ok){
         let res = req.json();
 
         res.then((data) => {
             data.map((map) => {
-                content += `<option ${ map.id === selectedValue ? "selected" : ""} value="${map.id}">${map.levelname} ${map.ACT !== null && map.ACT !== '0' ? " Act " + map.ACT : ""}</option>`;
+                content += `<option ${ map.id === selectedValue ? "selected" : ""} value="${map.id}">${map.levelname} ${map.ACT !== null && map.ACT !== 0 ? " Act " + map.ACT : ""}</option>`;
             })
 
             map_selector.innerHTML = content;
@@ -352,6 +353,7 @@ async function init_server_addons(tbodyID){
 
     if(req.ok){
         let res = req.json();
+        console.log(res);
 
         res.then((data) => {
             if(data.length !== 0){

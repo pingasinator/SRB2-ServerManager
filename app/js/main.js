@@ -48,12 +48,12 @@ function list_selected_servers(){
 
 async function init_gametype_selector(){
     let defaultGametypes = [
-        "co-op",
-        "competition",
-        "race",
-        "match",
-        "tag",
-        "ctf"
+        "Co-op",
+        "Competition",
+        "Race",
+        "Match",
+        "Tag",
+        "CTF"
     ];
 
     for(let i = 0; i < defaultGametypes.length; i++){
@@ -78,8 +78,8 @@ async function init_map_selector(selectorId,typeSelected,selectedValue){
 
     res.then((data) => {
         data.map((map) => {
-            if(map.TypeOfLevel.includes(capitalize(typeSelected))){
-                content += `<option ${ map.id === selectedValue ? "selected" : ""} value="${map.id}">${map.levelname} ${map.ACT !== null && map.ACT !== '0' ? " Act " + map.ACT : ""}</option>`;
+            if(map.TypeOfLevel.includes(typeSelected)){
+                content += `<option ${ map.id === selectedValue ? "selected" : ""} value="${map.id}">${map.levelname} ${map.ACT !== null && map.ACT !== 0 ? " Act " + map.ACT : ""}</option>`;
             }
         })
 

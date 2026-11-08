@@ -89,17 +89,17 @@ async function init_list_Servers(){
 
         res.then((data) => {
             data.map((server) => {
-                content += server.server.Name.toLowerCase().includes(server_filter_element.value.toLowerCase()) ?  `<tr>
+                content += server.server.name.toLowerCase().includes(server_filter_element.value.toLowerCase()) ?  `<tr>
                                 <td><input type="checkbox"></td>
-                                <td><a href="index.php?manage=server&Name=${server.server.Name}">${server.server.Name}</a></td>
-                                <td>${server.server.DisplayName}</td>
+                                <td><a href="index.php?manage=server&Name=${server.server.name}">${server.server.name}</a></td>
+                                <td>${server.server.displayName}</td>
                                 <td class="state-${server.state}">${server.state}</td>
-                                <td>${server.server.Port}</td>
-                                <td>${server.server.Room === "38" ? "Custom" : server.server.Room === "28" ? "Casual" : server.server.Room === "33" ? "Standard" : "None"}</td>
-                                <td>${server.server.MaxPlayers}</td>
-                                <td>${server.server.Map}</td>
-                                <td>${server.server.GameType}</td>
-                                <td>${server.server.ForceCharacter}</td>
+                                <td>${server.server.port}</td>
+                                <td>${server.server.room === "38" ? "Custom" : server.server.room === "28" ? "Casual" : server.server.room === "33" ? "Standard" : "None"}</td>
+                                <td>${server.server.maxPlayers}</td>
+                                <td>${server.server.map}</td>
+                                <td>${server.server.gameType}</td>
+                                <td>${server.server.forceCharacter}</td>
                             </tr>` : "";
             })
 
@@ -146,6 +146,7 @@ async function init_list_addons() {
     if(req.ok){
 
         let res = req.json();
+        console.log(res);
 
         res.then((data) => {
             data.map((addon) => {

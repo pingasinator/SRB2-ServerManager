@@ -72,13 +72,55 @@ class HomeModel extends Model{
 
             $addon = new Addon($content);
 
-            $file = fopen("app/addons/" . basename($_FILES["addon"]["name"],$ext) . "json", "w");
-            fwrite($file, $addon->toJSON());
-            fclose($file);
+            // Adding the addon in the Database
+            $sql = "INSERT INTO addon (name,size,icon,description) VALUES (?,?,?,?)";
+            $this->executeQuery($sql, [$addon->getName(), intval($addon->getSize()), $addon->getIcon(), $addon->getDescription()]);
 
+            //Get the addon's ID
+            $sql = "SELECT id FROM addon WHERE name = ?";
+            $res = $this->executeQuery($sql, [$addon->getName()]);
+            $addon_id = intval($res->fetch(PDO::FETCH_ASSOC)["id"]);
+
+            // Adding the characters
+            foreach($addon->getCharacters() as $character){
+                $sql = "INSERT INTO `character` (skinName,displayName,addon_id) VALUES (?,?,?)";
+                $this->executeQuery($sql,[$character->getSkinName(), $character->getDisplayName(),$addon_id]);
+            }
+
+            // Adding the maps
+            foreach($addon->getMaps() as $map){
+                $sql = "INSERT INTO `map` (id,levelName,ACT,NextLevel,addon_id) VALUES (?,?,?,?,?)";
+                $this->executeQuery($sql,[$map->getID(),$map->getLevelName(),$map->getACT(), $map->getNextLevel(), $addon_id]);
+                $sql = "SELECT db_id FROM map WHERE db_id = LAST_INSERT_ID()";
+                $res = $this->executeQuery($sql);
+                $map_db_id = intval($res->fetch(PDO::FETCH_ASSOC)["db_id"]);
+                foreach($map->getTypeOfLevel() as $typeoflevel){
+                    $sql = "INSERT INTO typeoflevel (typeoflevel,map_db_id) VALUES (?,?)";
+                    $this->executeQuery($sql,[$typeoflevel,$map_db_id]);
+                }
+            }
+
+            // Adding The gametypes
+
+            foreach ($addon->getGametypes() as $gametype){
+                $sql = "INSERT INTO `gametype` (name,identifier,addon_id) VALUES (?,?,?)";
+                $this->executeQuery($sql,[$gametype->getName(),$gametype->getIdentifier(),$addon_id]);
+
+                $sql = "SELECT id FROM gametype WHERE id = LAST_INSERT_ID()";
+                $res = $this->executeQuery($sql);
+                $gametype_id = intval($res->fetch(PDO::FETCH_ASSOC)["id"]);
+
+                foreach ($gametype->getTypeOfLevel() as $typeoflevel){
+                    $sql = "INSERT INTO typeoflevel (typeoflevel,gametype_id) VALUES (?, ?)";
+                    $res = $this->executeQuery($sql,[$typeoflevel,$gametype_id]);
+                }
+            }
+
+            // Moving the pk3 into the addons folder
             $command = Perm . " cp -r app/tmp/" . $_FILES["addon"]["name"]. " " . addonsFolder;
             exec($command);
 
+            // Cleaning the tmp folder
             $command = Perm . " rm -r app/tmp/*";
             exec($command);
         }
@@ -246,23 +288,21 @@ class HomeModel extends Model{
     }
 
     /**
-     * Lists all the Addons in the addons folder
+     * Lists all the Addons in the database
      *
      * @return array
      */
     public function listAddons(): array{
-        $dir = "app/addons/";
-        $files = scandir($dir);
+
         $addons = array();
-        foreach($files as $file){
-            if(!is_dir($dir . $file) && pathinfo($dir . $file)['extension'] === "json"){
-                    $f = fopen($dir . $file, "r");
-                    $content = fread($f,filesize($dir . $file));
-                    fclose($f);
-                    $addon =  new Addon(json_decode($content));
-                    $addons[] = $addon->ToArray();
+        $sql = "SELECT addon.name from addon";
+        $res = $this->executeQuery($sql);
+        if($res->rowCount() > 0){
+            while($row = $res->fetch(PDO::FETCH_ASSOC)){
+                $addons[] = $this->getAddon($row['name']);
             }
         }
+
         return $addons;
     }
 
@@ -286,54 +326,44 @@ class HomeModel extends Model{
      * @param $addon
      * @return array[]|string[]
      */
-    public function deleteAddon($addon):array{
+    public function deleteAddon($addonName):array{
 
-        $serverDir = "app/servers/";
-        $serverfiles = scandir($serverDir);
+        $sql = "SELECT server.name FROM server RIGHT JOIN server_load_addon ON server_load_addon.server_id = server.id RIGHT JOIN addon ON server_load_addon.addon_id = addon.id WHERE addon.name = ? AND server.name IS NOT NULL";
+        $res = $this->executeQuery($sql,[$addonName]);
 
-        $list_servers = array();
+        if($res->rowCount() > 0){
+            $list_servers = array();
 
-        foreach($serverfiles as $serverfile){
-            if($serverfile != "." && $serverfile != ".." && $serverfile != ".gitignore"){
-                if(!is_dir($serverDir . $serverfile)){
-                    $server = new Server(json_decode(file_get_contents($serverDir . $serverfile),true));
-                    if(in_array($addon,$server->getMods())){
-
-                        $list_servers[] = $server->getName();
-                    }
-                }
+            while($row = $res->fetch(PDO::FETCH_ASSOC)){
+                $list_servers[] = $row['name'];
             }
-        }
 
-        if(count($list_servers) > 0){
             return array("list_servers" => $list_servers);
         }
 
-        unlink("app/addons/{$addon}.json");
-        if(file_exists("app/addons/icons/{$addon}.png")){
-            unlink("app/addons/icons/{$addon}.png");
-        }
-        exec(Perm . " rm " . addonsFolder . $addon . ".pk3");
-
+        $sql = "DELETE FROM addon WHERE name = ?";
+        $this->executeQuery($sql,[$addonName]);
         return array("output" => "addon deleted successfully", "code" => 0);
-    }
+      }
 
     /**
-     * Update the datas of the Addon's JSON file (description and icon)
+     * Update the datas of the Addon in the database (description and icon)
      *
      * @param $addonName
      * @return void
      */
     public function updateAddon($addonName):void{
-        $addon = new Addon(json_decode(file_get_contents("app/addons/{$addonName}.json"),true));
+
+        $icon = "default.png";
 
         if(isset($_FILES['icon']['name']) && !empty($_FILES['icon']['name'])){
             imagepng(imagecreatefromstring(file_get_contents($_FILES['icon']['tmp_name'])), "app/addons/icons/{$addonName}.png");
-            $addon->setIcon("{$addonName}.png");
+            $icon = "{$addonName}.png";
         }
 
-        $addon->setDescription($_POST["description"]);
-        file_put_contents("app/addons/{$addonName}.json",json_encode($addon->toArray(),true) );
+        $sql = "UPDATE addon SET description = ?, icon = ? WHERE name = ?";
+        $this->executeQuery($sql,[$_POST["description"],$icon,$addonName]);
+
     }
 
     public function loadDirs($path):array{

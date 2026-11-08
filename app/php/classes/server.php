@@ -18,7 +18,7 @@ class server{
     private $password = "";
     private $room = "00";
     private $masterServer = "https://mb.srb2.org/MS/0";
-    private $allowDownload = "";
+    private $allowDownload = false;
     private $downloadSize = 1;
 
     private $Mods = array();
@@ -109,7 +109,7 @@ class server{
         return $this->room;
     }
 
-    public function getAllowDownload(){
+    public function getAllowDownload(): bool{
         return $this->allowDownload;
     }
 

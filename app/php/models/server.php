@@ -3,39 +3,41 @@
 class ServerModel extends Model{
 
     /**
-     * Creates a server, put it in a json file and starts it.
+     * Creates a server, put it in the database and starts it.
      *
      * @return array
      */
     function createServer(): array{
         $server = new server($_POST);
 
-        $sql = "INSERT INTO server (name,displayname,motd,maxPlayers,gameType,map,timeLimit,pointLimit,forcecharacter,port,password,room,masterServer) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)";
-        $this->executeQuery($sql,[
+        $sql = "INSERT INTO server (name,displayname,motd,maxPlayers,gameType,map,timeLimit,pointLimit,forcecharacter,port,password,room,masterServer,allowDownload,downloadSize) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        $res = $this->executeQuery($sql,[
             $server->getName(),
             $server->getDisplayName(),
             $server->getMotd(),
             $server->getMaxPlayers(),
             $server->getGameType(),
             $server->getMap(),
-            0,
-            0,
+            $server->getTimeLimit(),
+            $server->getPointLimit(),
             $server->getForceCharacter(),
             $server->getPort(),
             $server->getPassword(),
             $server->getRoom(),
-            $server->getMasterServer()
+            $server->getMasterServer(),
+            intval($server->getAllowDownload()),
+            $server->getDownloadSize()
         ]);
 
-        /*
-        $data = $server->ToJSON();
-        $path = 'app/servers/'. $server->getName().'.json';
-        file_put_contents($path, $data);
+        $sql = "SELECT id FROM server WHERE name = ?";
+        $res = $this->executeQuery($sql,[$server->getName()]);
+
+        foreach ($server->getCommands() as $command) {
+            $sql = "INSERT INTO command (command,server_id) VALUES (?,?)";
+            $this->executeQuery($sql,[$command,$res->fetch(PDO::FETCH_ASSOC)["id"]]);
+        }
+
         $this->startServer($server->getName());
-        */
-
-
-
         return array("output" => "Server successfully created.", "code" => 0);
     }
 
@@ -46,14 +48,13 @@ class ServerModel extends Model{
      * @return array
      */
     function startServer($serverName): array{
-        $path = "app/servers/{$serverName}.json";
 
-        if(file_exists($path)){
-            $data = file_get_contents($path);
+        $server = $this->getServer($serverName);
 
-            $server = new server(json_decode($data,true));
+        if(!is_array($server)){
 
             $command = Perm . " tmux new-session -d -s srb2_{$server->getName()} 'flatpak run org.srb2.SRB2 -home " . realpath("./app/srb2") . " -dedicated -port {$server->getPort()} -warp {$server->getMap()} -gametype {$server->getGameType()} -room {$server->getRoom()} " . ($server->getAllowDownload() === 'on' ? '' :'-noupload') ;
+
             if(count($server->getMods()) > 0){
                 $command .= " -file ";
                 $mods = $server->getMods();
@@ -85,7 +86,6 @@ class ServerModel extends Model{
         }
 
         return  array("output" => "error : Server file not found", "code" => 1);
-
     }
 
     /**
@@ -96,29 +96,18 @@ class ServerModel extends Model{
      * @return array
      */
     function addAddon($serverName,$addonName): array{
-        $serverFilePath = 'app/servers/'. $serverName .'.json';
-        if(file_exists($serverFilePath)){
-            $data = file_get_contents($serverFilePath);
-            $server = new server(json_decode($data,true));
-            $addonFilePath = 'app/addons/'. $addonName .'.json';
-            if(file_exists($addonFilePath) && !in_array($addonName,$server->getMods())){
+        $sql = "SELECT * FROM server_load_addon WHERE server_id = (SELECT id FROM server WHERE name = ?) AND addon_id = (SELECT id FROM addon WHERE name = ?)";
+        $res = $this->executeQuery($sql,[$serverName,$addonName]);
 
-                $addons = $server->getMods();
-                $addons[] = $addonName;
-                $server->setMods($addons);
-                if($this->updateServerConfig($server)){
-                    $this->restartServer($server->getName());
-                    return array("output" => "Addon successfully added", "code" => 0);
-                }
-
-            }else{
-                return  array("output" => "error : Addon not found", "code" => 1);
-            }
-
+        if($res->rowCount() > 0){
+            return array("output" => "Addon already added", "code" => 1);
         }
 
-        return  array("output" => "error : Server file not found", "code" => 1);
+        $sql = "INSERT INTO server_load_addon (server_id,addon_id) VALUES ((SELECT id FROM server WHERE name = ?),(SELECT id FROM addon WHERE name = ?))";
+        $this->executeQuery($sql,[$serverName,$addonName]);
 
+        $this->restartServer($serverName);
+        return array("output" => "Addon successfully added", "code" => 0);
     }
 
     /**
@@ -128,20 +117,14 @@ class ServerModel extends Model{
      * @return array
      */
     function listServerAddons($serverName): array{
-        $serverFilePath = 'app/servers/'. $serverName .'.json';
         $addons = array();
-
-        if(file_exists($serverFilePath)){
-            $data = file_get_contents($serverFilePath);
-            $server = new server(json_decode($data,true));
-            foreach($server->getMods() as $mod){
-                $addons[] = $this->getAddon($mod)->ToArray();
-            }
-
-            return $addons;
-        }else{
-            return  array("output" => "error : Server file not found", "code" => 1);
+        $sql = "SELECT addon.name FROM addon RIGHT JOIN server_load_addon ON server_load_addon.addon_id = addon.id RIGHT JOIN server ON server_load_addon.server_id = server.id WHERE server.name = ? && addon.name IS NOT NULL";
+        $res = $this->executeQuery($sql,[$serverName]);
+        while ($row = $res->fetch(PDO::FETCH_ASSOC)){
+            $addons[] = $this->getAddon($row['name']);
         }
+
+        return $addons;
     }
 
     /**
@@ -165,17 +148,13 @@ class ServerModel extends Model{
      */
     function ListServers(): array{
 
-        $path = 'app/servers/';
-        $files = scandir($path);
+        $sql = "SELECT * FROM server";
+        $res =$this->executeQuery($sql);
         $servers = array();
-        foreach($files as $file){
-            if($file != "." && $file != ".." && pathinfo($file, PATHINFO_EXTENSION) === "json"){
-                $server = json_decode(file_get_contents($path. $file), true);
-                $servers[] = [
-                    "server" => $server,
-                    "state" => $this->checkServerState($server['Name'])
-                ];
-            }
+
+        while($row = $res->fetch(PDO::FETCH_ASSOC)){
+            $server = $row;
+            $servers[] = ["server" => $server,"state" => $this->checkServerState($server["name"])];
         }
 
         return $servers;
@@ -207,19 +186,22 @@ class ServerModel extends Model{
     }
 
     /**
-     * Kills the tmux session and delete the json file
+     * Kills the tmux session and delete the server in the database
      *
      * @param $ServerName
      * @return array
      */
     function deleteServer($ServerName): array{
         $this->killServer($ServerName);
-        if(file_exists('app/servers/'. $ServerName .'.json')){
-            unlink('app/servers/'. $ServerName .'.json');
-            unlink('app/logs/'. $ServerName .'.log');
-            return array("output" => "Server successfully deleted", "code" => 0);
-        }
-        return array("output" => "Error : Server file not found", "code" => 1);
+        $sql = "DELETE command FROM command RIGHT JOIN server ON command.server_id = server.id  WHERE server.name = ?";
+        $this->executeQuery($sql, [$ServerName]);
+
+        $sql = "DELETE server_load_addon FROM server_load_addon RIGHT JOIN server ON server_load_addon.server_id = server.id WHERE server.name = ?";
+        $this->executeQuery($sql, [$ServerName]);
+
+        $sql = "DELETE FROM server WHERE name = ?";
+        $res = $this->executeQuery($sql, [$ServerName]);
+        return array("output" => "Server successfully deleted", "code" => 0);
     }
 
     /**
@@ -229,14 +211,46 @@ class ServerModel extends Model{
      * @return server|string
      */
     function getServer($ServerName): Server | array{
-        $path = 'app/servers/'. $ServerName .'.json';
-        if(file_exists($path)){
-            $data = file_get_contents($path);
-            $server = new server(json_decode($data,true));
-            return $server;
+
+        // Initialise the server
+
+        $sql = "SELECT * FROM server WHERE name = ?";
+        $res = $this->executeQuery($sql,[$ServerName]);
+
+        if($res->rowCount() === 0){
+            return array("output" => "Server not found", "code" => 1);
         }
 
-        return "error : Server file not found <br>";
+        $server = new Server($res->fetch(PDO::FETCH_ASSOC));
+
+        // Adding the commands
+
+        $sql = "SELECT command FROM command RIGHT JOIN server ON server.id = command.server_id WHERE server.name = ?";
+        $res = $this->executeQuery($sql,[$ServerName]);
+
+        $commands = array();
+
+        while($row = $res->fetch(PDO::FETCH_ASSOC)){
+            $commands[] = $row['command'];
+        }
+
+        $server->setCommands($commands);
+
+        // Adding Addons
+
+        $sql = "SELECT addon.name FROM addon RIGHT JOIN server_load_addon ON addon.id = server_load_addon.addon_id RIGHT JOIN server ON server_load_addon.server_id = server.id WHERE server.name = ? AND addon.name IS NOT NULL";
+        $res = $this->executeQuery($sql,[$ServerName]);
+        $addons = array();
+
+        if($res->rowCount() > 0){
+            while($row = $res->fetch(PDO::FETCH_ASSOC)){
+                $addons[] = $row['name'];
+            }
+        }
+
+        $server->setMods($addons);
+
+        return $server;
     }
 
     /**
@@ -282,14 +296,32 @@ class ServerModel extends Model{
      * Updates the server config in the json file
      *
      * @param $server
-     * @return array|int
+     * @return array|bool
      */
-    function updateServerConfig($server): bool | array{
-        $path = 'app/servers/'. $server->getName() .'.json';
-        if(file_exists($path)){
-            file_put_contents($path,$server->toJson());
-            return true;
-        }
+    function updateServerConfig(Server $server): bool | array{
+        $sql = "UPDATE server SET displayName = ?, motd = ?, maxPlayers = ?, gameType = ?, map = ?, timeLimit = ?, pointLimit = ?, forceCharacter = ?, port = ?, password = ?, room = ?, masterServer = ?, allowDownload = ?, downloadSize = ? WHERE name = ?";
+        $this->executeQuery($sql,[
+            $server->getDisplayName(),
+            $server->getMOTD(),
+            $server->getMaxPlayers(),
+            $server->getGameType(),
+            $server->getMap(),
+            $server->getTimeLimit(),
+            $server->getPointLimit(),
+            $server->getForceCharacter(),
+            $server->getPort(),
+            $server->getPassword(),
+            $server->getRoom(),
+            $server->getMasterServer(),
+            intval($server->getAllowDownload()),
+            $server->getDownloadSize(),
+            $server->getName()
+        ]);
+
+        // Command part
+
+
+
         return array("output" => "error : Server config file not found", "code" => 1);
     }
 
@@ -300,22 +332,28 @@ class ServerModel extends Model{
      * @return array
      */
     public function listServerMaps($serverName): array{
-        $defaultMaps = loadDefaultMaps();
-        $customMaps = array();
+        $Maps = loadDefaultMaps();
 
-        $server = $this->getServer($serverName);
-        foreach($server->getMods() as $modName){
+        $sql = "SELECT map.* FROM map RIGHT JOIN addon on map.addon_id = addon.id RIGHT JOIN server_load_addon ON server_load_addon.addon_id = addon.id RIGHT JOIN server ON server_load_addon.server_id = server.id WHERE server.name = ? AND map.id IS NOT NULL";
+        $res = $this->executeQuery($sql,[$serverName]);
 
-           $mod = $this->getAddon($modName);
-           foreach($mod->getMaps() as $map){
+        if($res->rowCount() > 0){
+            while($row = $res->fetch(PDO::FETCH_ASSOC)){
+                $map = new Map($row);
+                $typesoflevel = array();
 
-               $customMap = new map($map);
-               $customMaps[] = $customMap->toArray();
-           }
+                $sql = "SELECT typeoflevel FROM typeoflevel WHERE map_db_id = ?";
+                $res_typeoflevel = $this->executeQuery($sql,[$row['db_id']]);
 
+                while($row_typeoflevel = $res_typeoflevel->fetch(PDO::FETCH_ASSOC)){
+                    $typesoflevel[] = $row_typeoflevel['typeoflevel'];
+                }
+
+                $map->setTypeOfLevel($typesoflevel);
+
+                $Maps[] = $map;
+            }
         }
-
-        $Maps = array_merge($defaultMaps,$customMaps);
 
         return $Maps;
     }
@@ -465,22 +503,6 @@ class ServerModel extends Model{
         return array("output" => "IP {$ip} unbanned","code" => 0);
     }
 
-    /**
-     * Returns an Addon in the addons folder (returns an array if not found)
-     *
-     * @param $modName
-     * @return array|Addon
-     */
-    public function getAddon($modName):array | Addon{
-        $path = 'app/addons/'. $modName .'.json';
-        if(file_exists($path)){
-            $data = file_get_contents($path);
-            $addon = new addon(json_decode($data,true));
-            return $addon;
-        }
-
-        return array("output" => "addon not found","code" => 1);
-    }
 
     /**
      * Lists all the characters in the server (modded included)
@@ -489,20 +511,17 @@ class ServerModel extends Model{
      * @return array
      */
     public function listServerCharacters($serverName):array{
-        $server = $this->getServer($serverName);
-        $defaultCharacters = loadDefaultCharacters();
-        foreach($server->getMods() as $modName){
-            $mod = $this->getAddon($modName);
-            foreach($mod->getCharacters() as $character){
-                $defaultCharacters[] = $character;
+        $Characters = loadDefaultCharacters();
+        $sql = "SELECT `character`.* FROM `character` RIGHT JOIN addon ON `character`.addon_id = addon.id RIGHT JOIN server_load_addon ON server_load_addon.addon_id = addon.id RIGHT JOIN server ON server_load_addon.server_id = server.id WHERE server.name = ? AND `character`.id IS NOT NULL";
+        $res = $this->executeQuery($sql, [$serverName]);
+
+        if($res->rowCount() > 0){
+            while($row = $res->fetch(PDO::FETCH_ASSOC)){
+                $Characters[] = new Character($row);
             }
         }
 
-        for($i = 0; $i < count($defaultCharacters); $i++){
-            $defaultCharacters[$i] = $defaultCharacters[$i]->ToArray();
-        }
-
-        return $defaultCharacters;
+        return $Characters;
     }
 
     /**
@@ -530,18 +549,27 @@ class ServerModel extends Model{
      * @return array
      */
     public function listServerGametypes($serverName): array{
-        $server = $this->getServer($serverName);
-        $addons = $server->getMods();
-        $gametypes = loadDefaultGametypes();
-        foreach($addons as $addonName){
-            $addon = $this->getAddon($addonName);
-            foreach($addon->getGametypes() as $gametype){
-                $gametypes[] = new Gametype($gametype);
-            }
-        }
 
-        for($i = 0; $i < count($gametypes); $i++){
-            $gametypes[$i] = $gametypes[$i]->ToArray();
+        $gametypes = loadDefaultGametypes();
+
+        $sql = "SELECT gametype.* FROM gametype LEFT JOIN addon ON gametype.addon_id = addon.id LEFT JOIN server_load_addon ON addon.id = server_load_addon.addon_id LEFT JOIN server ON server_load_addon.server_id = server.id WHERE server.name = ? ";
+        $res = $this->executeQuery($sql, [$serverName]);
+
+        if($res->rowCount() > 0){
+            while($row = $res->fetch(PDO::FETCH_ASSOC)){
+                $gametype = new Gametype($row);
+
+                $sql = "SELECT typeoflevel FROM typeoflevel WHERE gametype_id = ? AND typeoflevel.id IS NOT NULL";
+                $res_typeoflevel = $this->executeQuery($sql, [$row['id']]);
+                $typesoflevel = array();
+                while($row_typeoflevel = $res_typeoflevel->fetch(PDO::FETCH_ASSOC)){
+                    $typesoflevel[] = $row_typeoflevel['typeoflevel'];
+                }
+
+                $gametype->setTypeoflevel($typesoflevel);
+
+                $gametypes[] = $gametype;
+            }
         }
 
         return $gametypes;
@@ -555,9 +583,11 @@ class ServerModel extends Model{
      * @return mixed
      */
     public function getServerGametype($serverName,$gametypeIdentifier): mixed{
+
+
         $gametypes = $this->listServerGametypes($serverName);
         foreach($gametypes as $gametype){
-            if($gametype['identifier'] == $gametypeIdentifier){
+            if($gametype->getIdentifier() == $gametypeIdentifier){
                 return $gametype;
             }
         }
@@ -573,31 +603,13 @@ class ServerModel extends Model{
      * @return array
      */
     public function removeServerAddon($serverName,$addonName):array{
-        $path = 'app/servers/'. $serverName .'.json';
-        if(file_exists($path)){
-            $data = file_get_contents($path);
-            $server = new server(json_decode($data,true));
-            $addons = $server->getMods();
-            $addon = $this->getAddon($addonName);
 
-            if(in_array($addonName,$addons)){
-                $key = array_search($addonName,$addons);
-                array_splice($addons,$key,1);
-            }
 
-            foreach($addon->getCharacters() as $character){
-                if($character->getSkinName() === $server->getForceCharacter()){
-                    $server->setForceCharacter("None");
-                }
-            }
+        $sql = "DELETE FROM server_load_addon WHERE addon_id = (SELECT id FROM addon WHERE addon.name = ?) AND server_id = (SELECT id FROM server WHERE server.name = ?)";
+        $res = $this->executeQuery($sql, [$addonName,$serverName]);
+        $this->restartServer($serverName);
+        return array("output" => "Addon removed succesfully ", "code" => 0);
 
-            $server->setMods($addons);
-            $this->updateServerConfig($server);
-            $this->restartServer($serverName);
-            return array("output" => "Addon removed succesfully ", "code" => 0);
-        }
-
-        return array("output" => "error : Server config file not found", "code" => 1);
     }
 
     /**
@@ -608,22 +620,24 @@ class ServerModel extends Model{
      * @return array
      */
     public function getServerMapsWithGameType($serverName,$gametypeName): array{
-        $server = $this->getServer($serverName);
+
         $maps = $this->listServerMaps($serverName);
         $gametype = $this->getServerGametype($serverName,$gametypeName);
         $filteredMaps = array();
         foreach($maps as $map){
-            if(is_string($map['TypeOfLevel'])){
+            if(is_string($map->getTypeOfLevel())){
                 $filteredMaps[] = $map;
-            }
-            foreach($map['TypeOfLevel'] as $typeOfLevel){
-                foreach ($gametype["TypeOfLevel"] as $type){
-                    if($typeOfLevel === $type){
-                        $filteredMaps[] = $map;
-                        break;
+            }else{
+                foreach($map->getTypeOfLevel() as $typeOfLevel){
+                    foreach ($gametype->getTypeOfLevel() as $type){
+                        if($typeOfLevel === $type){
+                            $filteredMaps[] = $map;
+                            break;
+                        }
                     }
                 }
             }
+
         }
         return $filteredMaps;
     }

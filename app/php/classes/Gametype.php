@@ -4,7 +4,6 @@ class Gametype
 {
     private $name = "";
     private $identifier = "";
-
     private $typeOfLevel = array();
 
     public function __construct($params){

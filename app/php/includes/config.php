@@ -30,59 +30,62 @@ function loadAll():void{
 }
 
 /**
- * Return all the default maps in the maps.txt
+ * Return all the default maps in the database
  *
  * @return array
  */
 function loadDefaultMaps():array{
-    if(file_exists("app/datas/maps.txt"))
-    {
-        $content =  file_get_contents("app/datas/maps.txt");
-        $file_levels = explode("\nLevel ",$content);
 
-        $levels = array();
+    $Model = new HomeModel();
+    $sql = "SELECT * FROM map WHERE map.addon_id IS NULL ORDER BY map.db_id ASC";
 
-        foreach($file_levels as $level){
-            $level_content = explode("\n",$level);
-            $level_data = array();
-            $level_data['ID'] = $level_content[0];
+    $res = $Model->executeQuery($sql);
+    $maps = array();
 
-            foreach($level_content as $row){
-                $data = explode(" = ",$row);
-                $data[0] = strtolower($data[0]);
-
-                if(count($data) > 1){
-                    if(str_contains($data[1],",")){
-                        $level_data[$data[0]] = explode(",",$data[1]);
-                    }else{
-                        if($data[0] === "typeoflevel"){
-                            $level_data[$data[0]] = array($data[1]);
-                        }else{
-                            $level_data[$data[0]] = $data[1];
-                        }
-                    }
-                }
-            }
-            $object_Level = new MAP($level_data);
-
-            if($object_Level->getLevelname() != null){
-                $levels[] = $object_Level->toArray();
-            }
+    while($row  = $res->fetch(PDO::FETCH_ASSOC)){
+        $map = new Map($row);
+        $sql = "SELECT typeoflevel FROM typeoflevel WHERE map_db_id = ? ";
+        $res_typeoflevel = $Model->executeQuery($sql,[$row['db_id']]);
+        $typeoflevel = array();
+        while($row_typeoflevel = $res_typeoflevel->fetch(PDO::FETCH_ASSOC)){
+            $typeoflevel[] = $row_typeoflevel['typeoflevel'];
         }
-        return $levels;
+        $map->setTypeOfLevel($typeoflevel);
+        $maps[] = $map;
     }
 
-    return array();
+    return $maps;
 }
 
 /**
- * Returns all the default gametypes in the gametypes.txt
+ * Returns all the default gametypes in the database
  *
  * @return array
  */
 function loadDefaultGametypes():array{
+    $Model = new HomeModel();
     $gametypes = array();
-    $gametype = array();
+
+    $sql = "SELECT * FROM gametype WHERE addon_id IS NULL";
+
+    $res = $Model->executeQuery($sql);
+    while ($row = $res->fetch(PDO::FETCH_ASSOC)){
+        $gametype = new Gametype($row);
+
+        $sql = "SELECT typeoflevel FROM typeoflevel WHERE gametype_id = ? ";
+        $res_typeoflevel = $Model->executeQuery($sql,[$row['id']]);
+        $typeoflevel = array();
+        while($row_typeoflevel = $res_typeoflevel->fetch(PDO::FETCH_ASSOC)){
+            $typeoflevel[] = $row_typeoflevel['typeoflevel'];
+        }
+        $gametype->setTypeOfLevel($typeoflevel);
+        $gametypes[] = $gametype;
+
+
+    }
+
+    return $gametypes;
+    /*
 
     if(file_exists("app/datas/gametypes.txt"))
     {
@@ -113,7 +116,8 @@ function loadDefaultGametypes():array{
         }
     }
 
-    return $gametypes;
+    */
+
 }
 
 /**

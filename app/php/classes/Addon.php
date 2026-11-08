@@ -2,7 +2,7 @@
 
 class Addon {
     private $name;
-    private $size;
+    private $size = 0;
     private $icon = "default.png";
     private $characters = array();
     private $maps = array();
@@ -43,9 +43,9 @@ class Addon {
         return $this->description;
     }
 
-    public function getSize($size)
+    public function getSize()
     {
-        return $this->size = $size;
+        return $this->size;
     }
 
     public function setCharacters($characters){
