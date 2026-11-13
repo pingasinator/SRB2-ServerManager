@@ -1,6 +1,6 @@
 <?php
 
-require_once "app/php/includes/config.php";
+require_once "app/php/includes/Config.php";
 
 loadAll();
 

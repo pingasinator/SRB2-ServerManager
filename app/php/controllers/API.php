@@ -57,11 +57,23 @@ class APIController{
                     break;
 
                 case "list_maps":
-                    echo json_encode(loadDefaultMaps());
+                    $maps = $this->model->loadDefaultMaps();
+
+                    for($i = 0; $i < count($maps); $i++){
+                        $maps[$i] = $maps[$i]->toArray();
+                    }
+
+                    echo json_encode($maps);
                     break;
 
                 case 'list_server_maps':
-                    echo json_encode($this->model->listServerMaps($_POST['Name']));
+                    $maps = $this->model->listServerMaps($_POST['Name']);
+
+                    for($i = 0; $i < count($maps); $i++){
+                        $maps[$i] = $maps[$i]->toArray();
+                    }
+
+                    echo json_encode($maps);
                     break;
 
                 case "get_addon":
@@ -69,7 +81,12 @@ class APIController{
                     break;
 
                 case 'list_server_addons':
-                    echo json_encode($this->model->listServerAddons($_POST['Name']));
+                    $addons = $this->model->listServerAddons($_POST['Name']);
+                    for($i=0;$i<count($addons);$i++){
+                        $addons[$i] = $addons[$i]->ToArray();
+                    }
+
+                    echo json_encode($addons,true);
                     break;
 
                 case "list_addons":
@@ -83,11 +100,23 @@ class APIController{
                     break;
 
                 case "list_server_characters":
-                    echo json_encode($this->model->listServerCharacters($_POST['Name']));
+                    $Characters = $this->model->listServerCharacters($_POST['Name']);
+
+                    for($i = 0; $i < count($Characters); $i++){
+                        $Characters[$i] = $Characters[$i]->ToArray();
+                    }
+
+                    echo json_encode($Characters);
                     break;
 
                 case "list_server_gametypes":
-                    echo json_encode($this->model->listServerGametypes($_POST['Name']));
+                    $gametypes = $this->model->listServerGametypes($_POST['Name']);
+
+                    for($i = 0; $i < count($gametypes); $i++){
+                        $gametypes[$i] = $gametypes[$i]->ToArray();
+                    }
+
+                    echo json_encode($gametypes);
                     break;
 
                 case "get_server_config":
@@ -123,7 +152,13 @@ class APIController{
                     break;
 
                 case 'get_server_maps_with_gametype':
-                    echo json_encode($this->model->getServerMapsWithGameType($_POST['Name'],$_POST['TypeOfLevel']));
+                    $maps = $this->model->getServerMapsWithGameType($_POST['Name'],$_POST['TypeOfLevel']);
+
+                    for($i = 0; $i < count($maps); $i++){
+                        $maps[$i] = $maps[$i]->toArray();
+                    }
+
+                    echo json_encode($maps);
                     break;
 
                 case "kick_server_player":

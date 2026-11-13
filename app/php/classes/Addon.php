@@ -1,13 +1,13 @@
 <?php
 
 class Addon {
-    private $name;
-    private $size;
-    private $icon = "default.png";
-    private $characters = array();
-    private $maps = array();
-    private $description;
-    private $gametypes = array();
+    private string $name = "";
+    private int $size = 0;
+    private string $icon = "default.png";
+    private string $description = "";
+    private array $characters = array();
+    private array $maps = array();
+    private array $gametypes = array();
 
     public function __construct($params){
         foreach($params as $item => $value){
@@ -19,36 +19,42 @@ class Addon {
         }
     }
 
-    public function getName(){
+    public function getName(): string{
         return $this->name;
     }
 
-    public function getIcon(){
+    public function getSize(): int{
+        return $this->size;
+    }
+
+    public function getIcon(): string{
         return $this->icon;
     }
 
-    public function getCharacters():array{
-        return $this->characters;
-    }
-
-    public function getMaps():array{
-        return $this->maps;
-    }
-
-    public function getGametypes():array{
-        return $this->gametypes;
-    }
-
-    public function getDescription():string{
+    public function getDescription(): string{
         return $this->description;
     }
 
-    public function getSize($size)
-    {
-        return $this->size = $size;
+    public function getCharacters(): array{
+        return $this->characters;
     }
 
-    public function setCharacters($characters){
+    public function getMaps(): array{
+        return $this->maps;
+    }
+
+    public function getGametypes(): array{
+        return $this->gametypes;
+    }
+
+    public function getVars(): array{
+        $reflection = new ReflectionClass($this);
+        return $reflection->getProperties(ReflectionProperty::IS_PRIVATE);
+    }
+
+    // Setters
+
+    public function setCharacters($characters): void{
         if(is_array($characters)){
             foreach($characters as $character){
                 $this->characters[] = new Character($character);
@@ -58,15 +64,15 @@ class Addon {
         }
     }
 
-    public function setName($name){
+    public function setName($name): void{
         $this->name = $name;
     }
 
-    public function setIcon($icon){
+    public function setIcon($icon): void{
         $this->icon = $icon;
     }
 
-    public function setMaps($maps){
+    public function setMaps($maps): void{
         if(is_array($maps)){
             foreach($maps as $map){
                 $this->maps[] = new Map($map);
@@ -76,7 +82,7 @@ class Addon {
         }
     }
 
-    public function setGametypes($gametypes){
+    public function setGametypes($gametypes): void{
         if(is_array($gametypes)){
             foreach($gametypes as $gametype){
                 $this->gametypes[] = new Gametype($gametype);
@@ -86,48 +92,40 @@ class Addon {
         }
     }
 
-    public function setSize($size)
-    {
-        $this->size = $size;
+    public function setSize($size): void{
+        $this->size = intval($size);
     }
 
-    public function setDescription($description){
+    public function setDescription($description): void{
         $this->description = $description;
     }
 
-    public function ToJSON():string{
-        return json_encode($this->ToArray());
+    public function toJSON(): string{
+        return json_encode($this->toArray());
     }
 
-    public function ToArray():array{
-        $maps = array();
-        $characters = array();
-        $gametypes = array();
+    public function toArray(): array{
 
-        foreach($this->maps as $map){
-            $maps[] = $map->ToArray();
+        $parameters = array();
+
+        $keys = $this->getVars();
+
+        foreach($keys as $key){
+            $parameters[$key->name] = $this->{"get".ucfirst($key->name)}();
         }
 
-        if(count($this->characters)){
-            foreach($this->characters as $character){
-                $characters[] = $character->ToArray();
-            }
+        for($i = 0; $i < count($parameters["maps"]); $i++){
+            $parameters["maps"][$i] = $parameters["maps"][$i]->toArray();
         }
 
-        if(count($this->gametypes)){
-            foreach($this->gametypes as $gametype){
-                $gametypes[] = $gametype->ToArray();
-            }
+        for($i = 0; $i < count($parameters["characters"]); $i++){
+            $parameters["characters"][$i] = $parameters["characters"][$i]->toArray();
         }
 
-        return [
-            "name" => $this->name,
-            "icon" => $this->icon,
-            "size" => $this->size,
-            "characters" => $characters,
-            "description" => $this->description,
-            "maps" => $maps,
-            "gametypes" => $gametypes
-        ];
+        for($i = 0; $i < count($parameters["gametypes"]); $i++){
+            $parameters["gametypes"][$i] = $parameters["gametypes"][$i]->toArray();
+        }
+
+        return $parameters;
     }
 }

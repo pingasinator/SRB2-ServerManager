@@ -153,7 +153,7 @@ class HomeModel{
                     $data = explode("level ",$row);
                     $level['ID'] = $data[1];
                 }else{
-                    if($level['ID']  != null){
+                    if($level['ID'] != null){
                         if(str_contains($row," = ")){
                             $data =  explode(" = ",$row);
                             if($level[$data[0]] == null){
@@ -327,7 +327,7 @@ class HomeModel{
     public function updateAddon($addonName):void{
         $addon = new Addon(json_decode(file_get_contents("app/addons/{$addonName}.json"),true));
 
-        if(isset($_FILES['icon']['name']) && !empty($_FILES['icon']['name'])){
+        if(!empty($_FILES['icon']['name'])){
             imagepng(imagecreatefromstring(file_get_contents($_FILES['icon']['tmp_name'])), "app/addons/icons/{$addonName}.png");
             $addon->setIcon("{$addonName}.png");
         }

@@ -2,8 +2,8 @@
 
 class Character
 {
-    private $skinName;
-    private $displayName;
+    private string $skinName = "";
+    private string $displayName = "";
 
     public function __construct($params){
         foreach($params as $item => $value){
@@ -15,27 +15,35 @@ class Character
         }
     }
 
-    public function getSkinName(){
+    // Getters
+
+    public function getSkinName(): string{
         return $this->skinName;
     }
 
-    public function getDisplayName(){
+    public function getDisplayName(): string{
         return $this->displayName;
     }
 
-    public function setSkinName($skinName){
+    // Setters
+
+    public function setSkinName($skinName): void{
         $this->skinName = $skinName;
     }
 
-    public function setDisplayName($displayName){
-        $this->displayName = $displayName;
+    public function setDisplayName($displayName): void{
+        if(trim($displayName) == ""){
+            $this->displayName = $this->getSkinName();
+        }else{
+            $this->displayName = $displayName;
+        }
     }
 
-    public function toJSON(){
-        return json_encode($this->ToArray());
+    public function toJSON(): string | false{
+        return json_encode($this->toArray());
     }
 
-    public function ToArray(){
+    public function toArray(): array{
         $parameters = array();
         $keys = [
             "skinName",

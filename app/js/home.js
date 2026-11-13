@@ -86,6 +86,7 @@ async function init_list_Servers(){
 
     if(req.ok){
         let res = req.json();
+        console.log(res);
 
         res.then((data) => {
             data.map((server) => {

@@ -79,7 +79,7 @@ async function init_map_selector(selectorId,typeSelected,selectedValue){
     res.then((data) => {
         data.map((map) => {
             if(map.TypeOfLevel.includes(capitalize(typeSelected))){
-                content += `<option ${ map.id === selectedValue ? "selected" : ""} value="${map.id}">${map.levelname} ${map.ACT !== null && map.ACT !== '0' ? " Act " + map.ACT : ""}</option>`;
+                content += `<option ${ map.id === selectedValue ? "selected" : ""} value="${map.id}">${map.levelname} ${map.ACT !== null && map.ACT !== 0 ? " Act " + map.ACT : ""}</option>`;
             }
         })
 

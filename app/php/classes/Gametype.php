@@ -1,11 +1,9 @@
 <?php
 
-class Gametype
-{
-    private $name = "";
-    private $identifier = "";
-
-    private $typeOfLevel = array();
+class Gametype {
+    private string $name = "";
+    private string $identifier = "";
+    private array $typeOfLevel = array();
 
     public function __construct($params){
         foreach($params as $item => $value){
@@ -17,31 +15,40 @@ class Gametype
         }
     }
 
-    public function getName(){
+    // Getters
+
+    public function getName(): string{
         return $this->name;
     }
 
-    public function getIdentifier(){
+    public function getIdentifier(): string{
         return $this->identifier;
     }
 
-    public function getTypeOfLevel(){
+    public function getTypeOfLevel(): array{
         return $this->typeOfLevel;
     }
 
-    public function setName($name){
+    public function getVars(): array{
+        $reflection = new ReflectionClass($this);
+        return $reflection->getProperties(ReflectionProperty::IS_PRIVATE);
+    }
+
+    // Setters
+
+    public function setName($name): void{
         $this->name = $name;
     }
 
-    public function setIdentifier($identifier){
+    public function setIdentifier($identifier): void{
         $this->identifier = $identifier;
     }
 
-    public function setTypeOfLevel($typeOfLevel){
+    public function setTypeOfLevel($typeOfLevel): void{
         $this->typeOfLevel = $typeOfLevel;
     }
 
-    public function ToArray(){
+    public function toArray(): array{
         $parameters = array();
         $keys = [
             "name",
@@ -54,7 +61,7 @@ class Gametype
         return $parameters;
     }
 
-    public function ToJSON(){
-        return json_encode($this->ToArray());
+    public function toJSON(): string | false{
+        return json_encode($this->toArray());
     }
 }

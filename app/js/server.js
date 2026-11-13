@@ -304,7 +304,7 @@ async function init_map_selector(selectorId,typeSelected,selectedValue){
 
         res.then((data) => {
             data.map((map) => {
-                content += `<option ${ map.id === selectedValue ? "selected" : ""} value="${map.id}">${map.levelname} ${map.ACT !== null && map.ACT !== '0' ? " Act " + map.ACT : ""}</option>`;
+                content += `<option ${ map.id === selectedValue ? "selected" : ""} value="${map.id}">${map.levelname} ${map.ACT !== null && map.ACT !== 0 ? " Act " + map.ACT : ""}</option>`;
             })
 
             map_selector.innerHTML = content;

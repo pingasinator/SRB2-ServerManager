@@ -2,11 +2,11 @@
 
 class Map {
 
-    private $id;
-    private $levelname;
-    private $ACT;
-    private $TypeOfLevel;
-    private $NextLevel;
+    private string $id = "";
+    private string $levelname = "";
+    private int $ACT = 0;
+    private array $TypeOfLevel = array();
+    private string $NextLevel = "";
 
     public function __construct($content = array()){
         foreach($content as $item => $value){
@@ -18,61 +18,62 @@ class Map {
         }
     }
 
-    public function getID(){
+    public function getID(): string{
         return $this->id;
     }
 
-    public function getLevelname(){
+    public function getLevelname(): string{
         return $this->levelname;
     }
 
-    public function getACT(){
+    public function getACT(): int{
         return $this->ACT;
     }
 
-    public function getTypeOfLevel(){
+    public function getTypeOfLevel(): array{
         return $this->TypeOfLevel;
     }
 
-    public function getNextLevel(){
+    public function getNextLevel(): string{
         return $this->NextLevel;
     }
 
-    public function setID($id){
+    public function getVars(): array{
+        $reflection = new ReflectionClass($this);
+        return $reflection->getProperties(ReflectionProperty::IS_PRIVATE);
+    }
+
+    // Setters
+
+    public function setID($id): void{
         $this->id = $id;
     }
 
-    public function setLevelname($levelname){
+    public function setLevelname($levelname): void{
         $this->levelname = $levelname;
     }
 
-    public function setACT($ACT){
-        $this->ACT = $ACT;
+    public function setACT($ACT): void{
+        $this->ACT = intval($ACT);
     }
 
-    public function setTypeOfLevel($TypeOfLevel){
+    public function setTypeOfLevel($TypeOfLevel): void {
         $this->TypeOfLevel = $TypeOfLevel;
     }
 
-    public function setNextLevel($NextLevel){
+    public function setNextLevel($NextLevel): void{
         $this->NextLevel = $NextLevel;
     }
 
-    public function toJSON(){
+    public function toJSON(): string | false{
         return json_encode($this->ToArray());
     }
 
-    public function toArray(){
+    public function toArray(): array{
         $parameters = array();
-        $keys = [
-            "id",
-            "levelname",
-            "ACT",
-            "TypeOfLevel",
-            "NextLevel"
-        ];
+        $keys = $this->getVars();
         foreach($keys as $key){
-            $parameters[$key] = $this->{"get".$key}();
+            $parameters[$key->name] = $this->{"get".ucfirst($key->name)}();
         }
         return $parameters;
     }

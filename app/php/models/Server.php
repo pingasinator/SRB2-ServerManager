@@ -1,6 +1,6 @@
 <?php
 
-class ServerModel{
+class ServerModel extends Model{
 
     /**
      * Creates a server, put it in a json file and starts it.
@@ -8,9 +8,9 @@ class ServerModel{
      * @return array
      */
     function createServer(): array{
-        $server = new server($_POST);
+        $server = new Server($_POST);
 
-        $data = $server->ToJSON();
+        $data = $server->toJSON();
         $path = 'app/servers/'. $server->getName().'.json';
         file_put_contents($path, $data);
 
@@ -29,9 +29,7 @@ class ServerModel{
         $path = "app/servers/{$serverName}.json";
 
         if(file_exists($path)){
-            $data = file_get_contents($path);
-
-            $server = new server(json_decode($data,true));
+            $server = $this->getServer($serverName);
 
             $command = Perm . " tmux new-session -d -s srb2_{$server->getName()} 'flatpak run org.srb2.SRB2 -home " . realpath("./app/srb2") . " -dedicated -port {$server->getPort()} -warp {$server->getMap()} -gametype {$server->getGameType()} -room {$server->getRoom()} " . ($server->getAllowDownload() === 'on' ? '' :'-noupload') ;
             if(count($server->getMods()) > 0){
@@ -79,7 +77,7 @@ class ServerModel{
         $serverFilePath = 'app/servers/'. $serverName .'.json';
         if(file_exists($serverFilePath)){
             $data = file_get_contents($serverFilePath);
-            $server = new server(json_decode($data,true));
+            $server = new Server(json_decode($data,true));
             $addonFilePath = 'app/addons/'. $addonName .'.json';
             if(file_exists($addonFilePath) && !in_array($addonName,$server->getMods())){
 
@@ -113,9 +111,9 @@ class ServerModel{
 
         if(file_exists($serverFilePath)){
             $data = file_get_contents($serverFilePath);
-            $server = new server(json_decode($data,true));
+            $server = new Server(json_decode($data,true));
             foreach($server->getMods() as $mod){
-                $addons[] = $this->getAddon($mod)->ToArray();
+                $addons[] = $this->getAddon($mod);
             }
 
             return $addons;
@@ -212,7 +210,7 @@ class ServerModel{
         $path = 'app/servers/'. $ServerName .'.json';
         if(file_exists($path)){
             $data = file_get_contents($path);
-            $server = new server(json_decode($data,true));
+            $server = new Server(json_decode($data,true));
             return $server;
         }
 
@@ -267,7 +265,7 @@ class ServerModel{
     function updateServerConfig($server): bool | array{
         $path = 'app/servers/'. $server->getName() .'.json';
         if(file_exists($path)){
-            file_put_contents($path,$server->toJson());
+            file_put_contents($path,$server->toJSON());
             return true;
         }
         return array("output" => "error : Server config file not found", "code" => 1);
@@ -280,22 +278,15 @@ class ServerModel{
      * @return array
      */
     public function listServerMaps($serverName): array{
-        $defaultMaps = loadDefaultMaps();
-        $customMaps = array();
-
+        $Maps = $this->loadDefaultMaps();
         $server = $this->getServer($serverName);
-        foreach($server->getMods() as $modName){
 
+        foreach($server->getMods() as $modName){
            $mod = $this->getAddon($modName);
            foreach($mod->getMaps() as $map){
-
-               $customMap = new map($map);
-               $customMaps[] = $customMap->toArray();
+               $Maps[] = new map($map);
            }
-
         }
-
-        $Maps = array_merge($defaultMaps,$customMaps);
 
         return $Maps;
     }
@@ -470,19 +461,15 @@ class ServerModel{
      */
     public function listServerCharacters($serverName):array{
         $server = $this->getServer($serverName);
-        $defaultCharacters = loadDefaultCharacters();
+        $Characters = $this->loadDefaultCharacters();
         foreach($server->getMods() as $modName){
             $mod = $this->getAddon($modName);
             foreach($mod->getCharacters() as $character){
-                $defaultCharacters[] = $character;
+                $Characters[] = $character;
             }
         }
 
-        for($i = 0; $i < count($defaultCharacters); $i++){
-            $defaultCharacters[$i] = $defaultCharacters[$i]->ToArray();
-        }
-
-        return $defaultCharacters;
+        return $Characters;
     }
 
     /**
@@ -512,16 +499,12 @@ class ServerModel{
     public function listServerGametypes($serverName): array{
         $server = $this->getServer($serverName);
         $addons = $server->getMods();
-        $gametypes = loadDefaultGametypes();
+        $gametypes = $this->loadDefaultGametypes();
         foreach($addons as $addonName){
             $addon = $this->getAddon($addonName);
             foreach($addon->getGametypes() as $gametype){
                 $gametypes[] = new Gametype($gametype);
             }
-        }
-
-        for($i = 0; $i < count($gametypes); $i++){
-            $gametypes[$i] = $gametypes[$i]->ToArray();
         }
 
         return $gametypes;
@@ -532,12 +515,12 @@ class ServerModel{
      *
      * @param $serverName
      * @param $gametypeIdentifier
-     * @return mixed
+     * @return GameType | array
      */
-    public function getServerGametype($serverName,$gametypeIdentifier): mixed{
+    public function getServerGametype($serverName,$gametypeIdentifier): GameType | array{
         $gametypes = $this->listServerGametypes($serverName);
         foreach($gametypes as $gametype){
-            if($gametype['identifier'] == $gametypeIdentifier){
+            if($gametype->getIdentifier() == $gametypeIdentifier){
                 return $gametype;
             }
         }
@@ -556,7 +539,7 @@ class ServerModel{
         $path = 'app/servers/'. $serverName .'.json';
         if(file_exists($path)){
             $data = file_get_contents($path);
-            $server = new server(json_decode($data,true));
+            $server = new Server(json_decode($data,true));
             $addons = $server->getMods();
             $addon = $this->getAddon($addonName);
 
@@ -592,12 +575,13 @@ class ServerModel{
         $maps = $this->listServerMaps($serverName);
         $gametype = $this->getServerGametype($serverName,$gametypeName);
         $filteredMaps = array();
+
         foreach($maps as $map){
-            if(is_string($map['TypeOfLevel'])){
+            if(is_string($map->getTypeOfLevel())){
                 $filteredMaps[] = $map;
             }
-            foreach($map['TypeOfLevel'] as $typeOfLevel){
-                foreach ($gametype["TypeOfLevel"] as $type){
+            foreach($map->getTypeOfLevel() as $typeOfLevel){
+                foreach ($gametype->getTypeOfLevel() as $type){
                     if($typeOfLevel === $type){
                         $filteredMaps[] = $map;
                         break;
