@@ -2,7 +2,7 @@ START TRANSACTION;
 
 CREATE TABLE IF NOT EXISTS `server`(
     id INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
-    name VARCHAR(100),
+    name VARCHAR(100) UNIQUE,
     displayName VARCHAR(100),
     motd VARCHAR(255),
     maxPlayers INT,
@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS `typeoflevel`(
 
 CREATE TABLE IF NOT EXISTS `addon`(
     id INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
-    name VARCHAR(100),
+    name VARCHAR(100) UNIQUE,
     size INT,
     icon VARCHAR(100),
     description VARCHAR(255)
@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS `addon`(
 CREATE TABLE IF NOT EXISTS `command`(
     id INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
     command VARCHAR(50),
-    server_id INT
+    server_id INT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS `character`(
@@ -66,6 +66,7 @@ CREATE TABLE IF NOT EXISTS `character`(
 -- Associations
 
 CREATE TABLE IF NOT EXISTS `server_load_addon`(
+    id INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
     server_id INT NOT NULL,
     addon_id INT NOT NULL
 );
@@ -73,7 +74,7 @@ CREATE TABLE IF NOT EXISTS `server_load_addon`(
 -- FOREIGN KEYS
 
 ALTER TABLE `command`
-    ADD CONSTRAINT fk_command_server FOREIGN KEY (server_id) REFERENCES `server`(id);
+    ADD CONSTRAINT fk_command_server FOREIGN KEY (server_id) REFERENCES `server`(id) ON DELETE CASCADE;
 
 ALTER TABLE `character`
     ADD CONSTRAINT fk_character_addon FOREIGN KEY (addon_id) REFERENCES `addon`(id) ON DELETE CASCADE;
@@ -90,6 +91,5 @@ ALTER TABLE `typeoflevel`
 
 ALTER TABLE `server_load_addon`
     ADD CONSTRAINT fk_server_load_addon_server FOREIGN KEY (server_id) REFERENCES `server`(id) ON DELETE CASCADE;
-
 
 COMMIT;
