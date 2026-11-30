@@ -1,11 +1,11 @@
 <?php
 
-define('Perm', 'sudo');
+define('Perm', '');
 
 define('addonsFolder',"./app/srb2/.srb2/addons/");
 
 /**
- * Autoloader
+ * Autoloader. Loads all the classes in the project
  *
  * @return void
  */

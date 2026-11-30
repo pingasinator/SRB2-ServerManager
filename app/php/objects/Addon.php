@@ -1,6 +1,6 @@
 <?php
 
-class Addon {
+class Addon extends SRB2Object {
     private string $name = "";
     private int $size = 0;
     private string $icon = "default.png";
@@ -8,16 +8,6 @@ class Addon {
     private array $characters = array();
     private array $maps = array();
     private array $gametypes = array();
-
-    public function __construct($params){
-        foreach($params as $item => $value){
-            $setter = "set".ucfirst($item);
-
-            if(method_exists($this, $setter)){
-                $this->$setter($value);
-            }
-        }
-    }
 
     public function getName(): string{
         return $this->name;
@@ -47,11 +37,6 @@ class Addon {
         return $this->gametypes;
     }
 
-    public function getVars(): array{
-        $reflection = new ReflectionClass($this);
-        return $reflection->getProperties(ReflectionProperty::IS_PRIVATE);
-    }
-
     // Setters
 
     public function setCharacters($characters): void{
@@ -64,11 +49,11 @@ class Addon {
         }
     }
 
-    public function setName($name): void{
+    public function setName(string $name): void{
         $this->name = $name;
     }
 
-    public function setIcon($icon): void{
+    public function setIcon(string $icon): void{
         $this->icon = $icon;
     }
 
@@ -96,12 +81,8 @@ class Addon {
         $this->size = intval($size);
     }
 
-    public function setDescription($description): void{
+    public function setDescription(string $description): void{
         $this->description = $description;
-    }
-
-    public function toJSON(): string{
-        return json_encode($this->toArray());
     }
 
     public function toArray(): array{

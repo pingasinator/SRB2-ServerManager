@@ -14,27 +14,28 @@ const server_pointlimit_element = document.getElementById("config-server-pointli
 const server_allowdownload_element = document.getElementById("config-server-allowdownload");
 const server_downloadsize_element = document.getElementById("config-server-downloadsize");
 
+const servers_table_element = document.getElementById('server-table');
+
 const server_filter_element = document.getElementById("server-filter");
 const addon_filter_element = document.getElementById("addon-filter");
 
-async function action(e){
+async function action(actionName){
 
-    let list  = list_selected_servers();
-
+    let list  = get_selected_servers();
 
     if(list.length > 0){
         list.map(async (server) =>{
 
             let req = await fetch(host_url + "/index.php",{
                 method:"POST",
-                body: new URLSearchParams({manage:"API",action: e + '_server',Name:server})
-            })
+                body: new URLSearchParams({manage:"API",action: actionName + '_server',Name:server})
+            });
 
             let res = req.json();
 
             res.then(async (data) => {
-                sendNotification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
-                await init_list_Servers();
+                send_notification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
+                await init_list_servers();
             })
         })
     }
@@ -68,124 +69,14 @@ async function create_server() {
     let res = req.json();
 
     res.then(async (data) => {
-        sendNotification(`<span>${data.output} <br> code : ${data.code}</span>`,"valide");
-        await init_list_Servers();
+        send_notification(`<span>${data.output} <br> code : ${data.code}</span>`,"valide");
+        await init_list_servers();
     })
 }
 
-async function init_list_Servers(){
+async function delete_addon(addonName){
 
-    check_all_element.checked = false;
     let content = "";
-    servers_table_element.children[1].innerHTML = `<div>Loading <img id="loading_img" src="app/img/sonic-running.gif" alt="sonic_running"></div>`
-
-    let req = await fetch(host_url + "/index.php", {
-        method:"POST",
-        body: new URLSearchParams({manage:"API",action:'list_servers'})
-    })
-
-    if(req.ok){
-        let res = req.json();
-        console.log(res);
-
-        res.then((data) => {
-            data.map((server) => {
-                content += server.server.Name.toLowerCase().includes(server_filter_element.value.toLowerCase()) ?  `<tr>
-                                <td><input type="checkbox"></td>
-                                <td><a href="index.php?manage=server&Name=${server.server.Name}">${server.server.Name}</a></td>
-                                <td>${server.server.DisplayName}</td>
-                                <td class="state-${server.state}">${server.state}</td>
-                                <td>${server.server.Port}</td>
-                                <td>${server.server.Room === "38" ? "Custom" : server.server.Room === "28" ? "Casual" : server.server.Room === "33" ? "Standard" : "None"}</td>
-                                <td>${server.server.MaxPlayers}</td>
-                                <td>${server.server.Map}</td>
-                                <td>${server.server.GameType}</td>
-                                <td>${server.server.ForceCharacter}</td>
-                            </tr>` : "";
-            })
-
-            if(content === ""){
-                content = `<tr>
-                            <td colspan="10">No servers found</td>
-                           </tr>
-                `;
-            }
-            servers_table_element.children[1].innerHTML = content;
-        })
-    }else{
-        console.error("Error : " + req.status);
-    }
-}
-
-function previewPicture(input,previewImageID){
-    const previewImageElement = document.getElementById(previewImageID)
-
-    const [picture] = input.files;
-
-    if(picture){
-
-        let reader = new FileReader();
-
-        reader.onload = (e) => {
-            previewImageElement.src = e.target.result;
-        }
-
-        reader.readAsDataURL(picture);
-    }
-}
-
-async function init_list_addons() {
-    let content = "";
-
-    const list_addons_element = document.getElementById("list-addons")
-
-    let req = await fetch(host_url + "/index.php",{
-        method:"POST",
-        body: new URLSearchParams({manage:"API",action:"list_addons"})
-    });
-
-    if(req.ok){
-
-        let res = req.json();
-
-        res.then((data) => {
-            data.map((addon) => {
-                if(addon.name != null){
-                    content += addon.name.toLowerCase().includes(addon_filter_element.value.toLowerCase()) ?  `<div class="card card_addon">
-                                <div class="card-body d-flex flex-column gap-2">
-                                    <div class="d-flex flex-row gap-2">
-                                        <div class="addon_picture">
-                                            <img src="app/addons/icons/${addon.icon}" alt="icon" class="w-100"/>
-                                        </div>
-                                        <div class="addon-info d-flex flex-column justify-content-between">
-                                            <span class="w-100"><b>${addon.name}</b></span>
-                                            <span class="w-100">size : ${addon.size} MB</span>
-                                        </div>
-                                    </div>
-                                    <div class="addon-description">
-                                        ${addon.description}
-                                    </div>
-                                </div>
-                                
-                                <div class="card-footer d-flex justify-content-between">
-                                    <button class="btn btn-primary" onclick="OpenCheckAddon('${addon.name}')">Check</button>
-                                    <button class="btn btn-red" onclick="deleteAddon('${addon.name}')">Remove</button>
-                                </div>
-                            </div>` : "";
-                }
-            })
-
-            list_addons_element.innerHTML = content;
-        })
-
-    }else{
-        console.error("Error : " + req.status);
-    }
-}
-
-async function deleteAddon(addonName){
-
-   let content = "";
 
     let req = await fetch(host_url + "/index.php",{
         method:"POST",
@@ -208,9 +99,9 @@ async function deleteAddon(addonName){
 
                 content += "</ul>";
 
-                sendNotification(content,"error");
+                send_notification(content,"error");
             }else{
-                sendNotification(`<span>${data.output} <br> Code : ${data.code}</span>`,"valide");
+                send_notification(`<span>${data.output} <br> Code : ${data.code}</span>`,"valide");
             }
 
             await init_list_addons();
@@ -222,8 +113,8 @@ async function deleteAddon(addonName){
 
 }
 
-async function OpenCheckAddon(addonName){
-    Open('card_check_addon_background');
+async function resume_addon(addonName){
+    open_container('card_check_addon_background');
 
     const form_update_addonName = document.getElementById('form-update-addonName');
 
@@ -270,8 +161,111 @@ async function OpenCheckAddon(addonName){
     }
 }
 
+async function init_list_servers(){
+
+    check_all_element.checked = false;
+    let content = "";
+    servers_table_element.children[1].innerHTML = `<div>Loading <img id="loading_img" src="app/img/sonic-running.gif" alt="sonic_running"></div>`
+
+    let req = await fetch(host_url + "/index.php", {
+        method:"POST",
+        body: new URLSearchParams({manage:"API",action:'list_servers'})
+    })
+
+    if(req.ok){
+        let res = req.json();
+
+        res.then((data) => {
+            data.map((server) => {
+                content += server.server.Name.toLowerCase().includes(server_filter_element.value.toLowerCase()) ?  `<tr>
+                                <td><input type="checkbox"></td>
+                                <td><a href="index.php?manage=server&Name=${server.server.Name}">${server.server.Name}</a></td>
+                                <td>${server.server.DisplayName}</td>
+                                <td class="state-${server.state}">${server.state}</td>
+                                <td>${server.server.Port}</td>
+                                <td>${server.server.Room === "38" ? "Custom" : server.server.Room === "28" ? "Casual" : server.server.Room === "33" ? "Standard" : "None"}</td>
+                                <td>${server.server.MaxPlayers}</td>
+                                <td>${server.server.Map}</td>
+                                <td>${server.server.GameType}</td>
+                                <td>${server.server.ForceCharacter}</td>
+                            </tr>` : "";
+            })
+
+            if(content === ""){
+                content = `<tr>
+                            <td colspan="10">No servers found</td>
+                           </tr>
+                `;
+            }
+            servers_table_element.children[1].innerHTML = content;
+        })
+    }else{
+        console.error("Error : " + req.status);
+    }
+}
+async function init_list_addons() {
+    let content = "";
+
+    const list_addons_element = document.getElementById("list-addons")
+
+    let req = await fetch(host_url + "/index.php",{
+        method:"POST",
+        body: new URLSearchParams({manage:"API",action:"list_addons"})
+    });
+
+    if(req.ok){
+
+        let res = req.json();
+
+        res.then((data) => {
+            data.map((addon) => {
+                if(addon.name != null){
+                    content += addon.name.toLowerCase().includes(addon_filter_element.value.toLowerCase()) ?  `<div class="card card_addon">
+                                <div class="card-body d-flex flex-column gap-2">
+                                    <div class="d-flex flex-row gap-2">
+                                        <div class="addon_picture">
+                                            <img src="app/addons/icons/${addon.icon}" alt="icon" class="w-100"/>
+                                        </div>
+                                        <div class="addon-info d-flex flex-column justify-content-between">
+                                            <span class="w-100"><b>${addon.name}</b></span>
+                                            <span class="w-100">size : ${addon.size} MB</span>
+                                        </div>
+                                    </div>
+                                    <div class="addon-description">
+                                        ${addon.description}
+                                    </div>
+                                </div>
+                                
+                                <div class="card-footer d-flex justify-content-between">
+                                    <button class="btn btn-primary" onclick="resume_addon('${addon.name}')">Check</button>
+                                    <button class="btn btn-red" onclick="delete_addon('${addon.name}')">Remove</button>
+                                </div>
+                            </div>` : "";
+                }
+            })
+
+            list_addons_element.innerHTML = content;
+        })
+
+    }else{
+        console.error("Error : " + req.status);
+    }
+}
+
+function get_selected_servers(){
+    let servers = [];
+
+    for(let i = 0; i < servers_table_element.children[1].childElementCount; i++ ){
+        if(servers_table_element.children[1].children[i].children[0].children[0].checked === true){
+            servers.push(servers_table_element.children[1].children[i].children[1].innerText);
+        }
+    }
+
+    return servers;
+}
+
 (async () => {
-    await init_list_Servers();
+    await init_list_servers();
     await init_list_addons();
     await init_gametype_selector();
     init_default_forcecharacter_selector("config-server-forcecharacter");

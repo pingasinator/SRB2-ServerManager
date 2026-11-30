@@ -22,11 +22,13 @@ const config_server_masterserver_element = document.getElementById("config-serve
 const config_server_allowdownload_element = document.getElementById("config-server-allowdownload")
 const config_server_downloadsize_element = document.getElementById("config-server-downloadsize");
 
+/*
 const list_addons = document.getElementById("config-addons-background");
+*/
 
 const gametype_changer_element = document.getElementById('gametype-changer');
 
-let server_name;
+let server_name = "";
 let server_state;
 let server_displaName;
 let default_gametype;
@@ -34,14 +36,11 @@ let default_map;
 let default_character;
 let default_room;
 let default_commands = [];
-
+let listAddons = [];
 
 (async () => {
     await init_config();
 })();
-
-
-let listAddons = [];
 
 async function init_config(){
 
@@ -60,7 +59,7 @@ async function init_config(){
         await init_server_forcecharacter_selector("character-changer",default_character);
 
         await init_server_addons("server-addons");
-        await init_addonstoadd();
+        await init_addons_to_add();
         init_rooms_selector("config-server-room",default_room);
         init_commands_table("config-server-commands-table",default_commands);
         await init_server_state();
@@ -72,7 +71,28 @@ async function init_config(){
     })
 }
 
-async function forceCharacter(){
+async function init_server_state(){
+
+    const server_state_element = document.getElementById("server-state")
+
+    let req = await fetch(host_url + "/index.php",{
+        method: "POST",
+        body: new URLSearchParams({manage:"API",action:"get_server_state",Name:server_name})
+    });
+
+    if(req.ok){
+        let res = req.json();
+
+        res.then((data) => {
+            server_state = data;
+            server_state_element.innerText = server_state;
+        })
+    }else{
+        console.error("Error : " + req.status)
+    }
+}
+
+async function force_character(){
 
     let character = document.getElementById("character-changer").value;
 
@@ -84,30 +104,12 @@ async function forceCharacter(){
     let res = req.json();
 
     res.then((data) => {
-        sendNotification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
-    })
-}
-
-async function set_time_and_point_limits(){
-
-    let time = document.getElementById("timelimit-changer").value;
-    let point = document.getElementById("pointlimit-changer").value;
-
-    let req = await fetch(host_url + "/index.php",{
-        method:"POST",
-        body: new URLSearchParams({manage:"API",action:"set_time_and_point_limit",Name:server_name,Time:time,Point:point})
-    })
-
-    let res = req.json();
-
-    res.then((data) => {
-        sendNotification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
-    })
+        send_notification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
+    });
 }
 
 async function init_server_config(){
 
-    const name_element = document.getElementById("config-server-name");
     let url = new URL(window.location);
     let serverName = url.searchParams.get("Name");
 
@@ -118,147 +120,55 @@ async function init_server_config(){
 
     let res = req.json();
     return await res.then((data) => {
+        if(data.output){
+            send_notification(`<span>${data.output} <br> Code : ${data.code}</span>`,"error")
+        }else{
+            server_name = data.Name
+            server_displaName = data.DisplayName;
+            default_gametype = data.GameType;
+            default_map = data.Map;
+            default_character = data.ForceCharacter;
+            default_room = data.Room;
+            default_commands = data.Commands;
+            commands = default_commands;
 
-        server_name = data.Name
-        server_displaName = data.DisplayName;
-        default_gametype = data.GameType;
-        default_map = data.Map;
-        default_character = data.ForceCharacter;
-        default_room = data.Room;
-        default_commands = data.Commands;
-        commands = default_commands;
+            form_server_name.value = data.Name;
 
-        form_server_name.value = data.Name;
+            server_name_element.innerText = data.Name;
+            server_port_element.innerText = data.Port;
 
-        server_name_element.innerText = data.Name;
-        server_port_element.innerText = data.Port;
+            config_server_name_element.value = data.Name;
+            config_server_displayName_element.value = data.DisplayName;
+            config_server_motd_element.value = data.MOTD;
+            config_server_maxplayers_element.value = data.MaxPlayers;
 
-        config_server_name_element.value = data.Name;
-        config_server_displayName_element.value = data.DisplayName;
-        config_server_motd_element.value = data.MOTD;
-        config_server_maxplayers_element.value = data.MaxPlayers;
+            config_server_timelimit_element.value = data.TimeLimit;
+            config_server_pointlimit_element.value = data.PointLimit;
+            config_server_allowdownload_element.checked = data.AllowDownload;
+            config_server_downloadsize_element.value = data.DownloadSize;
 
-        config_server_timelimit_element.value = data.TimeLimit;
-        config_server_pointlimit_element.value = data.PointLimit;
-        config_server_allowdownload_element.checked = data.AllowDownload;
-        config_server_downloadsize_element.value = data.DownloadSize;
-
-        config_server_port_element.value = data.Port;
-        config_server_password_element.value = data.Password;
-        config_server_masterserver_element.value = data.MasterServer;
+            config_server_port_element.value = data.Port;
+            config_server_password_element.value = data.Password;
+            config_server_masterserver_element.value = data.MasterServer;
+        }
 
         return 1;
-    })
+    });
 }
 
-async function action(action){
+async function action(actionName){
 
     let req = await fetch(host_url + "/index.php",{
         method:"post",
-        body: new URLSearchParams({manage:"API",action: action + '_server',Name:server_name})
+        body: new URLSearchParams({manage:"API",action: actionName + '_server',Name:server_name})
     });
 
     let res = req.json();
-
 
     res.then(async (data) => {
-        sendNotification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
+        send_notification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
         await init_server_state();
-    })
-}
-
-async function setMap(){
-    const map = document.getElementById('map-changer');
-    const gameType = document.getElementById('gametype-changer');
-
-    let req = await fetch(host_url + "/index.php",{
-        method:"POST",
-        body: new URLSearchParams({manage:'API',action:'set_map',Name:server_name,GameType:gameType.value,Map:map.value})
     });
-
-    if(req.ok){
-        let res = req.json();
-
-        res.then((data) => {
-            sendNotification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
-        });
-    }else{
-        console.log("error : " + req.status);
-    }
-}
-
-async function sendCommand(){
-    const command = document.getElementById('command');
-
-    let req = await fetch(host_url + "/index.php",{
-        method:"POST",
-        body: new URLSearchParams({manage:'API',action:'send_command',Name:server_name,Command:command.value})
-    });
-
-    let res = req.json();
-
-    if(req.ok){
-        res.then((data) => {
-            sendNotification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
-        });
-    }else{
-        console.error("Error : " + req.status);
-    }
-}
-
-async function add_addons(){
-
-    let tbody = document.getElementById("list-addons-to-add");
-    let lines = tbody.childElementCount;
-
-    for(let i = 0;i < lines;i++){
-        if(tbody.children[i].children[0].children[0].checked){
-
-            let req = await fetch(host_url + "/index.php",{
-                method:"POST",
-                body: new URLSearchParams({manage:"API",action:"add_addon_server",Name:server_name,addon:tbody.children[i].children[2].innerText})
-            });
-
-            if(req.ok){
-                let res = req.json();
-
-                res.then(async (data) => {
-                    sendNotification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
-                    await init_config();
-                })
-            }else{
-                console.error("Error : " + req.status);
-            }
-        }
-    }
-}
-
-async function remove_Addons(){
-
-    let tbody = document.getElementById("server-addons");
-    let lines = tbody.childElementCount;
-
-    for(let i = 0;i < lines;i++){
-        if(tbody.children[i].children[0].children[0].checked){
-
-            let req = await fetch(host_url + "/index.php",{
-                method:"POST",
-                body: new URLSearchParams({manage:"API",action:"remove_addon_server",Name:server_name,addon:tbody.children[i].children[2].innerText})
-            });
-
-            if(req.ok){
-                let res = req.json();
-
-                res.then(async (data) => {
-                    sendNotification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
-                    listAddons.splice(listAddons.indexOf(tbody.children[i].children[1].innerText),1);
-                    await init_config();
-                })
-            }else{
-                console.error("Error : " + req.status);
-            }
-        }
-    }
 }
 
 async function init_server_gametype_selector(selector,selectedValue){
@@ -371,35 +281,61 @@ async function init_server_addons(tbodyID){
     }
 }
 
-async function init_addonstoadd() {
+// Game rules
 
-    let content = "";
-    const tbody = document.getElementById("list-addons-to-add");
+async function setMap(){
+    const map = document.getElementById('map-changer');
+    const gameType = document.getElementById('gametype-changer');
 
     let req = await fetch(host_url + "/index.php",{
         method:"POST",
-        body: new URLSearchParams({manage:"API",action:"list_addons",Name:server_name})
+        body: new URLSearchParams({manage:'API',action:'set_map',Name:server_name,GameType:gameType.value,Map:map.value})
     });
 
     if(req.ok){
         let res = req.json();
 
         res.then((data) => {
+            send_notification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
+        });
+    }else{
+        console.log("error : " + req.status);
+    }
+}
 
-            let e = listAddons.map((server_addon) => {
-                return server_addon.name;
-            });
+async function set_time_and_point_limits(){
 
-            let addons_left = data.filter((addon) => {
-                return !e.includes(addon.name) && addon.name !== null;
-            });
+    let time = document.getElementById("timelimit-changer").value;
+    let point = document.getElementById("pointlimit-changer").value;
 
-            addons_left.map((addon) => {
-                content += `<tr><td><input type="checkbox"></td><td><div  class="addon_picture"><img src="app/addons/icons/${addon.icon}" class="w-100" alt="icon"></div></td><td>${addon.name}</td></tr>`;
-            })
+    let req = await fetch(host_url + "/index.php",{
+        method:"POST",
+        body: new URLSearchParams({manage:"API",action:"set_time_and_point_limit",Name:server_name,Time:time,Point:point})
+    })
 
-            tbody.innerHTML = content;
-        })
+    let res = req.json();
+
+    res.then((data) => {
+        send_notification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
+    })
+}
+
+//Console, logs and monitoring
+
+async function send_command(){
+    const command = document.getElementById('command');
+
+    let req = await fetch(host_url + "/index.php",{
+        method:"POST",
+        body: new URLSearchParams({manage:'API',action:'send_command',Name:server_name,Command:command.value})
+    });
+
+    let res = req.json();
+
+    if(req.ok){
+        res.then((data) => {
+            send_notification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
+        });
     }else{
         console.error("Error : " + req.status);
     }
@@ -436,26 +372,59 @@ async function get_server_logs(){
     }
 }
 
-async function init_server_state(){
-
-    const server_state_element = document.getElementById("server-state")
+async function send_message(){
+    const message_element = document.getElementById("message-input");
 
     let req = await fetch(host_url + "/index.php",{
-        method: "POST",
-        body: new URLSearchParams({manage:"API",action:"get_server_state",Name:server_name})
-    });
+        method:"POST",
+        body: new URLSearchParams({manage:"API",action:"send_server_message",Name:server_name,Message:message_element.value})
+    })
 
     if(req.ok){
         let res = req.json();
 
         res.then((data) => {
-            server_state = data;
-            server_state_element.innerText = server_state;
+            send_notification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
         })
     }else{
-        console.error("Error : " + req.status)
+        console.error("Error : " + req.status);
     }
 }
+
+async function get_server_resources(){
+
+    while(1){
+        if(server_state !== "inactive") {
+            let req = await fetch(host_url + "/index.php", {
+                method: "POST",
+                body: new URLSearchParams({manage: "API", action: "get_server_resources", Name: server_name})
+            });
+
+            if (req.ok) {
+
+                let res = req.json();
+
+                res.then((data) => {
+                    server_cpu_element.innerText = data.output.cpu + "%";
+                    server_ram_element.innerText = data.output.ram + "MB";
+                    server_time_element.innerText = data.output.time;
+                });
+
+            } else {
+                console.error("Error : " + req.status);
+            }
+        }else{
+            server_cpu_element.innerText = 0.0 + "%";
+            server_ram_element.innerText = "0MB";
+            server_time_element.innerText = "00:00";
+        }
+
+        await sleep(500);
+    }
+
+}
+
+// Players and bans
 
 async function refresh_players(){
 
@@ -530,7 +499,7 @@ async function kick(player){
         let res = req.json();
 
         res.then((data) => {
-            sendNotification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
+            send_notification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
             refresh_players();
         })
     }else{
@@ -549,7 +518,7 @@ async function ban(player){
         let res = req.json();
 
         res.then(async (data) => {
-            sendNotification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
+            send_notification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
             await refresh_players();
             await refresh_bans();
         });
@@ -563,20 +532,20 @@ async function unban(ip){
 
     let req = await fetch(host_url + "/index.php",{
         method:"POST",
-        body: new URLSearchParams({manage:"API", action:"unban", Name:server_name ,ip:ip})
+        body: new URLSearchParams({manage:"API", action:"unban_server_ip", Name:server_name ,ip:ip})
     });
 
     if(req.ok){
         let res = req.json();
 
         res.then((data) => {
-            sendNotification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
+            send_notification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
             refresh_bans();
         })
     }
 }
 
-async function clearBans(){
+async function clear_bans(){
     let req = await fetch(host_url + "/index.php",{
         method:"POST",
         body: new URLSearchParams({manage:"API",action:"server_clear_bans",Name:server_name})
@@ -586,7 +555,7 @@ async function clearBans(){
         let res = req.json();
 
         res.then((data) => {
-            sendNotification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
+            send_notification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
             refresh_bans();
         })
     }else{
@@ -594,55 +563,93 @@ async function clearBans(){
     }
 }
 
-async function send_message(){
-    const message_element = document.getElementById("message-input");
+// Addons
+
+async function add_addons(){
+
+    let tbody = document.getElementById("list-addons-to-add");
+    let lines = tbody.childElementCount;
+
+    for(let i = 0;i < lines;i++){
+        if(tbody.children[i].children[0].children[0].checked){
+
+            let req = await fetch(host_url + "/index.php",{
+                method:"POST",
+                body: new URLSearchParams({manage:"API",action:"add_server_addon",Name:server_name,addon:tbody.children[i].children[2].innerText})
+            });
+
+            if(req.ok){
+                let res = req.json();
+
+                res.then(async (data) => {
+                    send_notification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
+                    await init_config();
+                })
+            }else{
+                console.error("Error : " + req.status);
+            }
+        }
+    }
+}
+
+async function remove_addons(){
+
+    let tbody = document.getElementById("server-addons");
+    let lines = tbody.childElementCount;
+
+    for(let i = 0;i < lines;i++){
+        if(tbody.children[i].children[0].children[0].checked){
+
+            let req = await fetch(host_url + "/index.php",{
+                method:"POST",
+                body: new URLSearchParams({manage:"API",action:"remove_server_addon",Name:server_name,addon:tbody.children[i].children[2].innerText})
+            });
+
+            if(req.ok){
+                let res = req.json();
+
+                res.then(async (data) => {
+                    send_notification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
+                    listAddons.splice(listAddons.indexOf(tbody.children[i].children[1].innerText),1);
+                    await init_config();
+                })
+            }else{
+                console.error("Error : " + req.status);
+            }
+        }
+    }
+}
+
+async function init_addons_to_add() {
+
+    let content = "";
+    const tbody = document.getElementById("list-addons-to-add");
 
     let req = await fetch(host_url + "/index.php",{
         method:"POST",
-        body: new URLSearchParams({manage:"API",action:"send_server_message",Name:server_name,Message:message_element.value})
-    })
+        body: new URLSearchParams({manage:"API",action:"list_addons",Name:server_name})
+    });
 
     if(req.ok){
         let res = req.json();
 
         res.then((data) => {
-            sendNotification(`<span>${data.output} <br> Code : ${data.code}</span>`,data.code === 0 ? "valide" : "error");
+
+            let e = listAddons.map((server_addon) => {
+                return server_addon.name;
+            });
+
+            let addons_left = data.filter((addon) => {
+                return !e.includes(addon.name) && addon.name !== null;
+            });
+
+            addons_left.map((addon) => {
+                content += `<tr><td><input type="checkbox"></td><td><div  class="addon_picture"><img src="app/addons/icons/${addon.icon}" class="w-100" alt="icon"></div></td><td>${addon.name}</td></tr>`;
+            })
+
+            tbody.innerHTML = content;
         })
     }else{
         console.error("Error : " + req.status);
     }
 }
-
-async function get_server_resources(){
-
-    while(1){
-        if(server_state !== "inactive") {
-            let req = await fetch(host_url + "/index.php", {
-                method: "POST",
-                body: new URLSearchParams({manage: "API", action: "get_server_resources", Name: server_name})
-            });
-
-            if (req.ok) {
-
-                let res = req.json();
-
-                res.then((data) => {
-                    server_cpu_element.innerText = data.output.cpu + "%";
-                    server_ram_element.innerText = data.output.ram + "MB";
-                    server_time_element.innerText = data.output.time;
-                });
-
-            } else {
-                console.error("Error : " + req.status);
-            }
-        }else{
-            server_cpu_element.innerText = 0.0 + "%";
-            server_ram_element.innerText = "0MB";
-            server_time_element.innerText = "00:00";
-        }
-
-        await sleep(500);
-    }
-
-}
-

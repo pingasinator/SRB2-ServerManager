@@ -14,10 +14,10 @@
             <h1>Add Server</h1>
         </div>
         <nav>
-            <button class="btn text-white" onclick="SwitchContainer('server_card_general')">General</button>
-            <button class="btn text-white" onclick="SwitchContainer('server_card_rules')">Rules</button>
-            <button class="btn text-white" onclick="SwitchContainer('server_card_network')">Network</button>
-            <button class="btn text-white" onclick="SwitchContainer('server_card_commands')">commands</button>
+            <button class="btn text-white" onclick="switch_container('server_card_general')">General</button>
+            <button class="btn text-white" onclick="switch_container('server_card_rules')">Rules</button>
+            <button class="btn text-white" onclick="switch_container('server_card_network')">Network</button>
+            <button class="btn text-white" onclick="switch_container('server_card_commands')">commands</button>
         </nav>
         <div class="card-body">
             <div id="form_server">
@@ -125,8 +125,8 @@
             </div>
         </div>
         <div class="card-footer d-flex justify-content-between">
-            <button class="btn btn-red" onclick="Close('card_add_server_background')">Cancel</button>
-            <button class="btn btn-valide" onclick="create_server(), Close('card_add_server_background')">Create</button>
+            <button class="btn btn-red" onclick="close_container('card_add_server_background')">Cancel</button>
+            <button class="btn btn-valide" onclick="create_server(), close_container('card_add_server_background')">Create</button>
         </div>
         </div>
     </div>
@@ -141,7 +141,7 @@
                     <div class="d-flex flex-row">
                         <label for="form_addons_icon" class="w-100">
                             <img src="#" alt="" id="previewImage">
-                            <input id="form_addons_icon" name="icon" class="d-none" type="file" accept=".png, .jpg" onchange="previewPicture(this,'previewImage')">
+                            <input id="form_addons_icon" name="icon" class="d-none" type="file" accept=".png, .jpg" onchange="preview_picture(this,'previewImage')">
                         </label>
                         <label class="d-flex flex-column justify-content-end">
                             Description
@@ -159,7 +159,7 @@
                 </form>
             </div>
             <div class="card-footer d-flex flex-row justify-content-between">
-                <button id="Cancel" class="btn btn-red" onclick="Close('card_add_addon_background')">Cancel</button>
+                <button id="Cancel" class="btn btn-red" onclick="close_container('card_add_addon_background')">Cancel</button>
                 <input type="submit" class="btn btn-valide" form="form_addons" value="Create">
             </div>
         </div>
@@ -175,7 +175,7 @@
                     <input type="hidden" name="manage" value="home">
                     <input type="hidden" name="action" value="update_addon">
                     <input id="form-update-addonName" type="hidden" name="addonName">
-                    <input id="check-addon-icon" type="file" name="icon" accept=".png, .jpg, .jpeg" class="d-none" onchange="previewPicture(this,'card-checkaddon-previewimage')">
+                    <input id="check-addon-icon" type="file" name="icon" accept=".png, .jpg, .jpeg" class="d-none" onchange="preview_picture(this,'card-checkaddon-previewimage')">
                     <div class="d-flex flex-row gap-2">
                         <label class="addon_picture" for="check-addon-icon">
                             <img id="card-checkaddon-previewimage" class="w-100" src="#" alt="">
@@ -215,7 +215,7 @@
                 </form>
             </div>
             <div class="card-footer d-flex flex-row justify-content-between">
-                <button class="btn btn-red" onclick="Close('card_check_addon_background')">Cancel</button>
+                <button class="btn btn-red" onclick="close_container('card_check_addon_background')">Cancel</button>
                 <input type="submit" form="form-update-addon" class="btn btn-primary" value="Apply">
             </div>
         </div>
@@ -236,14 +236,14 @@
                         <button id="restart" class="btn btn-primary" onclick="action('restart')">restart</button>
                         <button id="kill" class="btn btn-red" onclick="action('kill')">kill</button>
                         <button id="delete" class="btn btn-red" onclick="action('delete')">delete</button>
-                        <button class="btn btn-valide" onclick="Open('card_add_server_background')">add Server</button>
+                        <button class="btn btn-valide" onclick="open_container('card_add_server_background')">add Server</button>
                     </div>
                 </div>
             <div id="div-table" >
                 <table id="server-table" class="table table-striped table-dark table-hover m-0">
                     <thead class="sticky-top">
-                    <tr class="bg-primary">
-                        <th><input id="check_all" type="checkbox" onchange="select_all_servers(this)"></th>
+                        <tr class="bg-primary">
+                        <th><input id="check_all" type="checkbox" onchange="check_all_table_datas(this.checked,'server-table-body')"></th>
                         <th>Name</th>
                         <th>Display Name</th>
                         <th>State</th>
@@ -255,7 +255,7 @@
                         <th>Forced character</th>
                     </tr>
                     </thead>
-                    <tbody id="list-servers">
+                    <tbody id="server-table-body">
                     </tbody>
                 </table>
             </div>
@@ -267,7 +267,7 @@
                 <h1>Addons</h1>
                 <div class="input-group">
                     <input id="addon-filter" class="form-control" type="text" onkeyup="init_list_addons()">
-                    <button class="btn btn-valide" onClick="Open('card_add_addon_background')">add Addon</button>
+                    <button class="btn btn-valide" onClick="open_container('card_add_addon_background')">add Addon</button>
                 </div>
             </div>
             <div id="list-addons" class="card-body d-flex flex-row gap-3 flex-wrap"></div>

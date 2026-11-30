@@ -1,13 +1,13 @@
 <?php
 
-class HomeModel{
+class HomeModel extends Model{
 
     /**
-     * imports an addon (only pk3 are supported)
+     * imports an addon (only pk3 are supported) and put it in a JSON file
      *
      * @return void
      */
-    public function importAddon():void {
+    public function importAddon(): void {
         if(isset($_FILES["addon"]["name"]) && $_FILES["addon"]["name"] != ""){
 
             $ext  = pathinfo($_FILES['addon']['name'])['extension'];
@@ -87,10 +87,10 @@ class HomeModel{
     /**
      * Imports all the characters in files located in the "SOC" folder
      *
-     * @param $socket
-     * @return array
+     * @param string $socket — Name of the socket file
+     * @return array<Character> — Returns an array of characters
      */
-    public function importCharacters($socket): array{
+    public function importCharacters(string $socket): array{
         $path = "app/tmp/" . basename($_FILES["addon"]["name"],".pk3") . "/SOC/" . $socket;
         if(file_exists($path)){
             $file = fopen($path, "r");
@@ -125,12 +125,12 @@ class HomeModel{
     }
 
     /**
-     * Imports all the maps in the files located in the "SOC" folder
+     * Imports all the maps in the socket file located in the `SOC` folder
      *
-     * @param $socket
-     * @return array
+     * @param string $socket — Name of the socket file
+     * @return array<Map> — Returns an array of Maps or an empty array
      */
-    public function importMaps($socket): array{
+    public function importMaps(string $socket): array{
         $path = "app/tmp/" . basename($_FILES["addon"]["name"],".pk3") . "/SOC/" . $socket;
 
         if(file_exists($path)){
@@ -181,12 +181,12 @@ class HomeModel{
     }
 
     /**
-     * Reads all the lua files in the addon and returns all the custom gametypes
+     * Imports all the custom gametypes in the lua files located in the `LUA` folder
      *
-     * @param $lua
-     * @return array
+     * @param string $lua — Path of the lua file
+     * @return array<Gametype> — Returns an array of Gametypes
      */
-    public function importGametypes($lua): array{
+    public function importGametypes(string $lua): array{
         $path = $lua;
 
         if(file_exists($path) && filesize($path) != 0){
@@ -246,28 +246,7 @@ class HomeModel{
     }
 
     /**
-     * Lists all the Addons in the addons folder
-     *
-     * @return array
-     */
-    public function listAddons(): array{
-        $dir = "app/addons/";
-        $files = scandir($dir);
-        $addons = array();
-        foreach($files as $file){
-            if(!is_dir($dir . $file) && pathinfo($dir . $file)['extension'] === "json"){
-                    $f = fopen($dir . $file, "r");
-                    $content = fread($f,filesize($dir . $file));
-                    fclose($f);
-                    $addon =  new Addon(json_decode($content));
-                    $addons[] = $addon->ToArray();
-            }
-        }
-        return $addons;
-    }
-
-    /**
-     * Extracts the pk3 file in the tmp folder
+     * Extracts the pk3 file and puts it in the `tmp` folder
      *
      * @return void
      */
@@ -281,12 +260,33 @@ class HomeModel{
     }
 
     /**
+     * Gets all the Addons in the addons folder
+     *
+     * @return array<Addon> — Returns an array of Addons
+     */
+    public function listAddons(): array{
+        $dir = "app/addons/";
+        $files = scandir($dir);
+        $addons = array();
+        foreach($files as $file){
+            if(!is_dir($dir . $file) && pathinfo($dir . $file)['extension'] === "json"){
+                $f = fopen($dir . $file, "r");
+                $content = fread($f,filesize($dir . $file));
+                fclose($f);
+                $addon =  new Addon(json_decode($content,true));
+                $addons[] = $addon;
+            }
+        }
+        return $addons;
+    }
+
+    /**
      * Checks if the addon is used in a server. if not, it's deleted
      *
-     * @param $addon
-     * @return array[]|string[]
+     * @param string $addonName — Name of the addon to delete
+     * @return array<string> | array — Returns an array of strings with the name of the servers that uses the addon or an array with a message as output and a code (0 = success, 1 = failed)
      */
-    public function deleteAddon($addon):array{
+    public function deleteAddon(string $addonName): array{
 
         $serverDir = "app/servers/";
         $serverfiles = scandir($serverDir);
@@ -297,7 +297,7 @@ class HomeModel{
             if($serverfile != "." && $serverfile != ".." && $serverfile != ".gitignore"){
                 if(!is_dir($serverDir . $serverfile)){
                     $server = new Server(json_decode(file_get_contents($serverDir . $serverfile),true));
-                    if(in_array($addon,$server->getMods())){
+                    if(in_array($addonName,$server->getMods())){
 
                         $list_servers[] = $server->getName();
                     }
@@ -309,22 +309,22 @@ class HomeModel{
             return array("list_servers" => $list_servers);
         }
 
-        unlink("app/addons/{$addon}.json");
-        if(file_exists("app/addons/icons/{$addon}.png")){
-            unlink("app/addons/icons/{$addon}.png");
+        unlink("app/addons/{$addonName}.json");
+        if(file_exists("app/addons/icons/{$addonName}.png")){
+            unlink("app/addons/icons/{$addonName}.png");
         }
-        exec(Perm . " rm " . addonsFolder . $addon . ".pk3");
+        exec(Perm . " rm " . addonsFolder . $addonName . ".pk3");
 
         return array("output" => "addon deleted successfully", "code" => 0);
     }
 
     /**
-     * Update the datas of the Addon's JSON file (description and icon)
+     * Update the data of the Addon's JSON file (description and icon)
      *
-     * @param $addonName
+     * @param string $addonName — Name of the addon to update
      * @return void
      */
-    public function updateAddon($addonName):void{
+    public function updateAddon(string $addonName): void{
         $addon = new Addon(json_decode(file_get_contents("app/addons/{$addonName}.json"),true));
 
         if(!empty($_FILES['icon']['name'])){
@@ -333,10 +333,17 @@ class HomeModel{
         }
 
         $addon->setDescription($_POST["description"]);
-        file_put_contents("app/addons/{$addonName}.json",json_encode($addon->toArray(),true) );
+        file_put_contents("app/addons/{$addonName}.json",$addon->toJSON() );
     }
 
-    public function loadDirs($path):array{
+
+    /**
+     * Gets the addons directories
+     *
+     * @param string $path — Path of the extracted addon
+     * @return array — Returns an associative array of strings with the paths
+     */
+    public function loadDirs(string $path): array{
         $folders = scandir($path);
         $dirs = array();
         foreach($folders as $folder){

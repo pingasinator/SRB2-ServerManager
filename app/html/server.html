@@ -16,10 +16,10 @@
                 <h1>Server configuration</h1>
             </div>
             <nav>
-                <button class="btn text-white" onclick="SwitchContainer('server_card_general')">General</button>
-                <button class="btn text-white" onclick="SwitchContainer('server_card_rules')">Rules</button>
-                <button class="btn text-white" onclick="SwitchContainer('server_card_network')">Network</button>
-                <button class="btn text-white" onclick="SwitchContainer('server_card_commands')">commands</button>
+                <button class="btn text-white" onclick="switch_container('server_card_general')">General</button>
+                <button class="btn text-white" onclick="switch_container('server_card_rules')">Rules</button>
+                <button class="btn text-white" onclick="switch_container('server_card_network')">Network</button>
+                <button class="btn text-white" onclick="switch_container('server_card_commands')">commands</button>
             </nav>
             <div class="card-body">
                 <form id="form_server" action="index.php?manage=server" method="post">
@@ -128,7 +128,7 @@
                 </form>
             </div>
             <div class="card-footer d-flex justify-content-between">
-                <button class="btn btn-red" onclick="Close('widget-background'); Close('config-server')">Cancel</button>
+                <button class="btn btn-red" onclick="close_container('widget-background'); close_container('config-server')">Cancel</button>
                 <input type="submit" form="form_server" value="Update" class="btn btn-primary">
             </div>
         </div>
@@ -150,8 +150,8 @@
                 </table>
             </div>
             <div class="card-footer d-flex justify-content-between">
-                <button class="btn btn-red" onclick="Close('widget-background'); Close('config-add-addons')">Cancel</button>
-                <button class="btn btn-valide" onclick="add_addons(); Close('widget-background'); Close('config-add-addons')">Add</button>
+                <button class="btn btn-red" onclick="close_container('widget-background'); close_container('config-add-addons')">Cancel</button>
+                <button class="btn btn-valide" onclick="add_addons(); close_container('widget-background'); close_container('config-add-addons')">Add</button>
             </div>
         </div>
     </div>
@@ -232,7 +232,7 @@
                             <div class="btn-group">
                                 <button class="btn btn-valide" onclick="action('start')">Start</button>
                                 <button class="btn btn-primary" onclick="action('restart')">Restart</button>
-                                <button class="btn btn-primary" onclick="Open('widget-background'); Open('config-server')">Configure</button>
+                                <button class="btn btn-primary" onclick="open_container('widget-background'); open_container('config-server')">Configure</button>
                                 <button class="btn btn-red" onclick="action('kill')">Kill</button>
                             </div>
                         </div>
@@ -286,7 +286,7 @@
                                 </label>
                             </div>
                             <div>
-                                <input class="btn btn-primary" type="button" onclick="forceCharacter()" value="Set">
+                                <input class="btn btn-primary" type="button" onclick="force_character()" value="Set">
                             </div>
                         </div>
                     </div>
@@ -321,7 +321,7 @@
                             <div class="input-group">
                                 <input type="text" class="form-control" id="bans-search" placeholder="Search an ip adress…">
                                 <button class="btn btn-primary" id="bans-refresh" onclick="refresh_bans()">Refresh</button>
-                                <button class="btn btn-red" id="clear-bans" onclick="clearBans()">clear bans</button>
+                                <button class="btn btn-red" id="clear-bans" onclick="clear_bans()">clear bans</button>
                             </div>
                         </div>
                         <div class="col-12" id="bans-section">
@@ -358,8 +358,8 @@
                         </table>
                     </div>
                     <div class="card-footer d-flex justify-content-between">
-                        <button class="btn btn-valide" onclick="Open('widget-background'); Open('config-add-addons')">add Addon</button>
-                        <button class="btn btn-red" onclick="remove_Addons()">Remove Addons</button>
+                        <button class="btn btn-valide" onclick="open_container('widget-background'); open_container('config-add-addons')">add Addon</button>
+                        <button class="btn btn-red" onclick="remove_addons()">Remove Addons</button>
                     </div>
                 </div>
             </div>
@@ -383,7 +383,7 @@
                     <div class="card-footer gap-2">
                         <div class="input-group ">
                             <input type="text" id="command" class="form-control" placeholder="Type command..." >
-                            <button class="btn btn-primary" onclick="sendCommand()" >Send</button>
+                            <button class="btn btn-primary" onclick="send_command()" >Send</button>
                         </div>
                     </div>
                 </div>

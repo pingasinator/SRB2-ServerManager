@@ -3,11 +3,11 @@
 abstract class Model {
 
     /**
-     * Return all the default maps in the maps.txt
+     * Get all the default maps in the maps.txt located in `app/datas/`
      *
-     * @return array
+     * @return array<Map> — Returns an array of Maps
      */
-    public function loadDefaultMaps():array{
+    public function loadDefaultMaps(): array{
         if(file_exists("app/datas/maps.txt"))
         {
             $content =  file_get_contents("app/datas/maps.txt");
@@ -49,11 +49,11 @@ abstract class Model {
     }
 
     /**
-     * Returns all the default gametypes in the gametypes.txt
+     * Get all the default gametypes in the gametypes.txt located in `app/datas/`
      *
-     * @return array
+     * @return array<Gametype> — Returns an array of Gametypes
      */
-    public function loadDefaultGametypes():array{
+    public function loadDefaultGametypes(): array{
         $gametypes = array();
         $gametype = array();
 
@@ -90,11 +90,11 @@ abstract class Model {
     }
 
     /**
-     * Returns all the default characters
+     * Get all the default characters
      *
-     * @return array
+     * @return array<Character> — Returns an array of Characters
      */
-    public function loadDefaultCharacters():array{
+    public function loadDefaultCharacters(): array{
         $charactersNames = array(
             "None",
             "Sonic",

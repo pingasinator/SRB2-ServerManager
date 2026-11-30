@@ -2,8 +2,8 @@
 
 class ServerController {
 
-    public $model;
-    public $view;
+    public ServerModel $model;
+    public ServerView $view;
 
     function __construct(){
         $this->view = new ServerView();
@@ -11,14 +11,26 @@ class ServerController {
         return $this;
     }
 
-    function checkAction(){
+    function checkAction(): void{
         if(isset($_POST['action'])){
             switch($_POST['action']){
                 case 'start_server':
                     $this->model->startServer($_POST['Name']);
                     break;
 
-                    case 'restart_server':
+                case 'restart_server':
+                    $this->model->restartServer($_POST['Name']);
+                    break;
+
+                case 'update_server':
+                    $server = new Server($_POST);
+
+                    $oldServer = $this->model->getServer($_POST['Name']);
+                    if(!is_array($oldServer)){
+                        $server->setMods($oldServer->getMods());
+                    }
+
+                    $this->model->updateServerConfig($server);
                     $this->model->restartServer($_POST['Name']);
                     break;
 
@@ -38,14 +50,6 @@ class ServerController {
                     $this->model->forceCharacter($_POST['Name'],$_POST['Skin']);
                     break;
 
-                case 'update_server':
-                    $server = new Server($_POST);
-
-                    $oldServer = $this->model->getServer($_POST['Name']);
-                    $server->setMods($oldServer->getMods());
-                    $this->model->updateServerConfig($server);
-                    $this->model->restartServer($_POST['Name']);
-                    break;
             }
         }
 

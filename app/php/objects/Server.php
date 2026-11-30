@@ -1,6 +1,6 @@
 <?php
 
-class Server {
+class Server extends SRB2Object {
     private string $name = "Server";
     private string $displayName = "";
     private string $MOTD = "";
@@ -19,17 +19,12 @@ class Server {
     private bool $allowDownload = false;
     private int $downloadSize = 1;
 
-    private array $Mods = array();
+    private array $mods = array();
 
     private array $commands = array();
 
     public function __construct($params){
-        foreach ($params as $name => $value) {
-            if (method_exists($this, 'set'.$name)) {
-
-                $this->{"set".$name}($value);
-            }
-        }
+        parent::__construct($params);
 
         if($this->getDisplayName() === ""){
             $this->setDisplayName($this->getName());
@@ -50,7 +45,7 @@ class Server {
         return $this->MOTD;
     }
 
-    public function getMaxPlayers(): string{
+    public function getMaxPlayers(): int{
         return $this->maxPlayers;
     }
 
@@ -99,20 +94,100 @@ class Server {
     }
 
     public function getMods(): array{
-        return $this->Mods;
+        return $this->mods;
     }
 
     public function getCommands(): array{
         return $this->commands;
     }
 
-    public function getVars(): array{
-        $reflection = new ReflectionClass($this);
-        return $reflection->getProperties(ReflectionProperty::IS_PRIVATE);
+    // Setters
+
+    public function setName(string $name): void{
+        $this->name = str_replace([" "], "_", $name);
     }
 
-    public function toJSON(): string | false{
-        return json_encode($this->toArray());
+    public function setDisplayName(string $displayName): void{
+        if($displayName != ""){
+            $this->displayName = $displayName;
+        }else{
+            $this->displayName = $this->name;
+        }
+    }
+
+    public function setMOTD(string $MOTD): void{
+        $this->MOTD = $MOTD;
+    }
+
+    public function setMaxPlayers($maxPlayers): void{
+        if(intval($maxPlayers) <= 0){
+            $this->maxPlayers = 1;
+        }else{
+            $this->maxPlayers = intval($maxPlayers);
+        }
+    }
+
+    public function setGameType(string $gametype): void{
+        $this->gameType = $gametype;
+    }
+
+    public function setMap(string $map): void{
+        $this->map = $map;
+    }
+
+    public function setTimeLimit($timeLimit): void{
+        $this->timeLimit = intval($timeLimit);
+    }
+
+    public function setPointLimit($pointLimit): void{
+        $this->pointLimit = intval($pointLimit);
+    }
+
+    public function setForceCharacter(string $forceCharacter): void{
+        $this->forceCharacter = $forceCharacter;
+    }
+
+    public function setPort($port): void{
+        if($port != "" && intval($port) != 0){
+            $this->port = intval($port);
+        }else{
+            $this->port = 5029;
+        }
+    }
+
+    public function setPassword(string $password): void{
+        $this->password = $password;
+    }
+
+    public function setMasterServer(string $masterServer): void{
+        $this->masterServer = $masterServer;
+    }
+
+    public function setRoom(string $room): void{
+        $this->room = $room;
+    }
+
+    public function setAllowDownload($allowDownload): void{
+        $this->allowDownload = boolval($allowDownload);
+    }
+
+    public function setDownloadSize($downloadSize): void{
+        $this->downloadSize = intval($downloadSize);
+    }
+
+    public function setMods($mods): void{
+        $this->mods = $mods;
+    }
+
+    public function setCommands($commands): void{
+        if(is_string($commands)){
+            if($commands != ""){
+                $this->commands = json_decode($commands);
+            }
+        }else{
+            $this->commands = $commands;
+        }
+
     }
 
     public function toArray(): array{
@@ -125,98 +200,5 @@ class Server {
         }
 
         return $parameters;
-    }
-
-    // Setters
-
-    public function setName($name): void{
-        $this->name = str_replace([" "], "_", $name);
-    }
-
-    public function setDisplayName($displayName): void{
-        if($displayName != ""){
-            $this->displayName = $displayName;
-        }else{
-            $this->displayName = $this->name;
-        }
-    }
-
-    public function setMOTD($MOTD): void{
-        $this->MOTD = $MOTD;
-    }
-
-    public function setMaxPlayers($maxPlayers): void{
-        if(intval($maxPlayers) <= 0){
-            $this->maxPlayers = 1;
-        }else{
-            $this->maxPlayers = intval($maxPlayers);
-        }
-    }
-
-    public function setGameType($GameType): void{
-        $this->gameType = $GameType;
-    }
-
-    public function setMap($Map): void{
-        $this->map = $Map;
-    }
-
-    public function setTimeLimit($TimeLimit): void{
-        $this->timeLimit = intval($TimeLimit);
-    }
-
-    public function setPointLimit($PointLimit): void{
-        $this->pointLimit = intval($PointLimit);
-    }
-
-    public function setForceCharacter($forceCharacter): void{
-        $this->forceCharacter = $forceCharacter;
-    }
-
-    public function setPort($port): void{
-        if($port != "" && intval($port) != 0){
-            $this->port = intval($port);
-        }else{
-            $this->port = 5029;
-        }
-    }
-
-    public function setPassword($password): void{
-        $this->password = $password;
-    }
-
-    public function setMasterServer($masterServer): void{
-        $this->masterServer = $masterServer;
-    }
-
-    public function setRoom($Room): void{
-        $this->room = $Room;
-    }
-
-    public function setAllowDownload($AllowDownload): void{
-        $this->allowDownload = boolval($AllowDownload);
-    }
-
-    public function setDownloadSize($Downloadsize): void{
-        $this->downloadSize = intval($Downloadsize);
-    }
-
-    public function setMods($Mods): void{
-        $this->Mods = $Mods;
-    }
-
-    public function setCommands($Commands): void{
-        if(is_string($Commands)){
-            if($Commands != ""){
-                $this->commands = json_decode($Commands);
-            }
-        }else{
-            $this->commands = $Commands;
-        }
-
-    }
-
-    public function addMod($ModName): void{
-        $this->Mods[] = $ModName;
     }
 }
