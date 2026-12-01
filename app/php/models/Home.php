@@ -105,9 +105,8 @@ class HomeModel extends Model{
                 $row = strtolower(trim($row));
                 if(str_starts_with($row, "Character")){
                     if($character['skinname'] != null){
-                        $characters = new Character($character);
+                        $characters[] = new Character($character);
                         $character = array();
-
                     }
 
                 }else{

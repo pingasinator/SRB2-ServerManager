@@ -40,12 +40,12 @@ class Addon extends SRB2Object {
     // Setters
 
     public function setCharacters($characters): void{
-        if(is_array($characters)){
+        if(is_array($characters[0])){
             foreach($characters as $character){
                 $this->characters[] = new Character($character);
             }
         }else{
-            $this->characters[] = $characters;
+            $this->maps = $characters;
         }
     }
 
@@ -58,7 +58,7 @@ class Addon extends SRB2Object {
     }
 
     public function setMaps($maps): void{
-        if(is_array($maps)){
+        if(is_array($maps[0])){
             foreach($maps as $map){
                 $this->maps[] = new Map($map);
             }
@@ -68,11 +68,11 @@ class Addon extends SRB2Object {
     }
 
     public function setGametypes($gametypes): void{
-        if(is_array($gametypes)){
+        if(is_array($gametypes[0])){
             foreach($gametypes as $gametype){
                 $this->gametypes[] = new Gametype($gametype);
             }
-        }else{
+        }else {
             $this->gametypes = $gametypes;
         }
     }
