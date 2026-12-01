@@ -1,25 +1,21 @@
 const host_url = "http://" + window.location.host + "/SRB2-ServerManager";
 
-const servers_table_element = document.getElementById('server-table');
-
-const list_servers_element = document.getElementById('list-servers');
-
 const check_all_element = document.getElementById('check_all');
 
 let commands = [];
 let Notifications = [];
 
-function Open(containerId){
+function open_container(containerId){
     let container = document.getElementById(containerId);
     container.classList.remove("d-none");
 }
 
-function Close(containerID){
+function close_container(containerID){
     let container = document.getElementById(containerID);
     container.classList.add("d-none");
 }
 
-function SwitchContainer(containerId){
+function switch_container(containerId){
     let container = document.getElementById(containerId);
     Array.from(container.parentElement.children).map((child) => {
         child.classList.add("d-none");
@@ -28,32 +24,71 @@ function SwitchContainer(containerId){
     container.classList.remove("d-none");
 }
 
-function select_all_servers(value){
-    for(let i = 0; i < list_servers_element.childElementCount; i++ ){
-        list_servers_element.children[i].children[0].children[0].checked = value.checked;
+function check_all_table_datas(value,tbodyID){
+    const tbody = document.getElementById(tbodyID);
+
+    let childcount = tbody.childElementCount;
+
+    for(let i = 0; i < childcount; i++){
+        tbody.children[i].children[0].children[0].checked = value;
     }
 }
 
-function list_selected_servers(){
-    let list_servers = [];
+function capitalize(string){
+    let first = string.charAt(0);
 
-    for(let i = 0; i < list_servers_element.childElementCount; i++ ){
-        if(list_servers_element.children[i].children[0].children[0].checked === true){
-            list_servers.push(list_servers_element.children[i].children[1].innerText);
+    return first.toUpperCase() + string.slice(1);
+}
+
+function preview_picture(input,previewImageID){
+    const previewImageElement = document.getElementById(previewImageID)
+
+    const [picture] = input.files;
+
+    if(picture){
+
+        let reader = new FileReader();
+
+        reader.onload = (e) => {
+            previewImageElement.src = e.target.result;
         }
-    }
 
-    return list_servers;
+        reader.readAsDataURL(picture);
+    }
+}
+
+async function send_notification(message,type){
+    const notifications_element = document.getElementById("notifications");
+
+    let content = "";
+    let i = Notifications.length;
+
+    Notifications.push(message);
+
+    notifications_element.innerHTML += `<div id="notification-${i}" class="notification notification-${type}">
+                                            ${message}
+                                        </div>`;
+
+    await sleep(5000).then(() => {
+        Notifications = Notifications.splice(1,1);
+
+        let notification_element = document.getElementById(`notification-${i}`);
+        notification_element.remove();
+    });
+}
+
+async function sleep(ms){
+    return new Promise((resolve) => {setTimeout(resolve,ms)})
 }
 
 async function init_gametype_selector(){
     let defaultGametypes = [
-        "Co-op",
-        "Competition",
-        "Race",
-        "Match",
-        "Tag",
-        "CTF"
+        "co-op",
+        "competition",
+        "race",
+        "match",
+        "tag",
+        "ctf"
     ];
 
     for(let i = 0; i < defaultGametypes.length; i++){
@@ -78,7 +113,7 @@ async function init_map_selector(selectorId,typeSelected,selectedValue){
 
     res.then((data) => {
         data.map((map) => {
-            if(map.TypeOfLevel.includes(typeSelected)){
+            if(map.TypeOfLevel.includes(capitalize(typeSelected))){
                 content += `<option ${ map.id === selectedValue ? "selected" : ""} value="${map.id}">${map.levelname} ${map.ACT !== null && map.ACT !== 0 ? " Act " + map.ACT : ""}</option>`;
             }
         })
@@ -107,18 +142,6 @@ function init_rooms_selector(selectorId,selectedValue){
     room_selector.innerHTML = content;
 }
 
-function check_all_table_datas(value,tbodyID){
-    const tbody = document.getElementById(tbodyID);
-
-    let childcount = tbody.childElementCount;
-
-
-    for(let i = 0; i < childcount; i++){
-        tbody.children[i].children[0].children[0].checked = value;
-        console.log(value);
-    }
-}
-
 function init_default_forcecharacter_selector(selectorID) {
 
     const selector = document.getElementById(selectorID);
@@ -142,15 +165,6 @@ function init_default_forcecharacter_selector(selectorID) {
     selector.innerHTML = content;
 }
 
-function add_command(tableId,value){
-
-    if(value !== ""){
-        commands.push(value);
-    }
-
-    init_commands_table(tableId);
-}
-
 function init_commands_table(tableID,defaultCommands){
 
     let content = "";
@@ -170,6 +184,15 @@ function init_commands_table(tableID,defaultCommands){
     tbody.innerHTML = content;
 }
 
+function add_command(tableId,value){
+
+    if(value !== ""){
+        commands.push(value);
+    }
+
+    init_commands_table(tableId);
+}
+
 function remove_commands(tableID){
 
     let tbody = document.getElementById(tableID).children[1];
@@ -185,32 +208,3 @@ function remove_commands(tableID){
     init_commands_table(tableID);
 }
 
-function capitalize(string){
-    let first = string.charAt(0);
-
-    return first.toUpperCase() + string.slice(1);
-}
-
-async function sendNotification(message,type){
-    const notifications_element = document.getElementById("notifications");
-
-    let content = "";
-    let i = Notifications.length;
-
-    Notifications.push(message);
-
-    notifications_element.innerHTML += `<div id="notification-${i}" class="notification notification-${type}">
-                                            ${message}
-                                        </div>`;
-
-    await sleep(5000).then(() => {
-        Notifications = Notifications.splice(1,1);
-
-        let notification_element = document.getElementById(`notification-${i}`);
-        notification_element.remove();
-    });
-}
-
-async function sleep(ms){
-    return new Promise((resolve) => {setTimeout(resolve,ms)})
-}

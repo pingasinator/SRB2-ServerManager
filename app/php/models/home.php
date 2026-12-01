@@ -223,12 +223,12 @@ class HomeModel extends Model{
     }
 
     /**
-     * Reads all the lua files in the addon and returns all the custom gametypes
+     * Imports all the custom gametypes in the lua files located in the `LUA` folder
      *
-     * @param $lua
-     * @return array
+     * @param string $lua — Path of the lua file
+     * @return array<Gametype> — Returns an array of Gametypes
      */
-    public function importGametypes($lua): array{
+    public function importGametypes(string $lua): array{
         $path = $lua;
 
         if(file_exists($path) && filesize($path) != 0){

@@ -153,8 +153,8 @@ class ServerModel extends Model{
         $servers = array();
 
         while($row = $res->fetch(PDO::FETCH_ASSOC)){
-            $server = $row;
-            $servers[] = ["server" => $server,"state" => $this->checkServerState($server["name"])];
+            $server = new Server($row);
+            $servers[] = ["server" => $server,"state" => $this->checkServerState($server->getName())];
         }
 
         return $servers;
@@ -332,7 +332,7 @@ class ServerModel extends Model{
      * @return array
      */
     public function listServerMaps($serverName): array{
-        $Maps = loadDefaultMaps();
+        $Maps = $this->loadDefaultMaps();
 
         $sql = "SELECT map.* FROM map RIGHT JOIN addon on map.addon_id = addon.id RIGHT JOIN server_load_addon ON server_load_addon.addon_id = addon.id RIGHT JOIN server ON server_load_addon.server_id = server.id WHERE server.name = ? AND map.id IS NOT NULL";
         $res = $this->executeQuery($sql,[$serverName]);
@@ -511,7 +511,7 @@ class ServerModel extends Model{
      * @return array
      */
     public function listServerCharacters($serverName):array{
-        $Characters = loadDefaultCharacters();
+        $Characters = $this->loadDefaultCharacters();
         $sql = "SELECT `character`.* FROM `character` RIGHT JOIN addon ON `character`.addon_id = addon.id RIGHT JOIN server_load_addon ON server_load_addon.addon_id = addon.id RIGHT JOIN server ON server_load_addon.server_id = server.id WHERE server.name = ? AND `character`.id IS NOT NULL";
         $res = $this->executeQuery($sql, [$serverName]);
 
@@ -550,7 +550,7 @@ class ServerModel extends Model{
      */
     public function listServerGametypes($serverName): array{
 
-        $gametypes = loadDefaultGametypes();
+        $gametypes = $this->loadDefaultGametypes();
 
         $sql = "SELECT gametype.* FROM gametype LEFT JOIN addon ON gametype.addon_id = addon.id LEFT JOIN server_load_addon ON addon.id = server_load_addon.addon_id LEFT JOIN server ON server_load_addon.server_id = server.id WHERE server.name = ? ";
         $res = $this->executeQuery($sql, [$serverName]);
@@ -580,9 +580,9 @@ class ServerModel extends Model{
      *
      * @param $serverName
      * @param $gametypeIdentifier
-     * @return mixed
+     * @return Gametype | array
      */
-    public function getServerGametype($serverName,$gametypeIdentifier): mixed{
+    public function getServerGametype($serverName,$gametypeIdentifier): Gametype | array{
 
 
         $gametypes = $this->listServerGametypes($serverName);

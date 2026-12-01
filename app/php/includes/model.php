@@ -26,6 +26,89 @@ abstract class Model{
     }
 
     /**
+     * Get all the default maps in the database
+     *
+     * @return array<Map> — Returns an array of Maps
+     */
+    public function loadDefaultMaps(): array{
+
+        $Model = new HomeModel();
+        $sql = "SELECT * FROM map WHERE map.addon_id IS NULL ORDER BY map.db_id ASC";
+
+        $res = $Model->executeQuery($sql);
+        $maps = array();
+
+        while($row  = $res->fetch(PDO::FETCH_ASSOC)){
+            $map = new Map($row);
+            $sql = "SELECT typeoflevel FROM typeoflevel WHERE map_db_id = ? ";
+            $res_typeoflevel = $Model->executeQuery($sql,[$row['db_id']]);
+            $typeoflevel = array();
+            while($row_typeoflevel = $res_typeoflevel->fetch(PDO::FETCH_ASSOC)){
+                $typeoflevel[] = $row_typeoflevel['typeoflevel'];
+            }
+            $map->setTypeOfLevel($typeoflevel);
+            $maps[] = $map;
+        }
+
+        return $maps;
+    }
+
+    /**
+     * Get all the default gametypes in the database
+     *
+     * @return array<Gametype> — Returns an array of Gametypes
+     */
+    public function loadDefaultGametypes(): array{
+        $Model = new HomeModel();
+        $gametypes = array();
+
+        $sql = "SELECT * FROM gametype WHERE addon_id IS NULL";
+
+        $res = $Model->executeQuery($sql);
+        while ($row = $res->fetch(PDO::FETCH_ASSOC)){
+            $gametype = new Gametype($row);
+
+            $sql = "SELECT typeoflevel FROM typeoflevel WHERE gametype_id = ? ";
+            $res_typeoflevel = $Model->executeQuery($sql,[$row['id']]);
+            $typeoflevel = array();
+            while($row_typeoflevel = $res_typeoflevel->fetch(PDO::FETCH_ASSOC)){
+                $typeoflevel[] = $row_typeoflevel['typeoflevel'];
+            }
+            $gametype->setTypeOfLevel($typeoflevel);
+            $gametypes[] = $gametype;
+
+
+        }
+
+        return $gametypes;
+    }
+
+    /**
+     * Get all the default characters
+     *
+     * @return array<Character> — Returns an array of Characters
+     */
+    public function loadDefaultCharacters(): array{
+        $charactersNames = array(
+            "None",
+            "Sonic",
+            "Tails",
+            "knuckles",
+            "Amy",
+            "Fang",
+            "MetalSonic"
+        );
+
+        $characters = array();
+
+        foreach($charactersNames as $char){
+            $characters[] = new Character(["skinName" => $char,"displayName" => $char]);
+        }
+
+        return $characters;
+    }
+
+    /**
      * Returns an Addon in the database (returns an array if not found)
      *
      * @param $modName
