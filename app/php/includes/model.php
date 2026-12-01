@@ -4,6 +4,11 @@ abstract class Model{
 
     private $cnx;
 
+    /**
+     * Initialize a connexion to the database
+     *
+     * @return PDO — Returns the connexion to the database
+     */
     private function init_DB(): PDO{
 
         if($this->cnx == null){
@@ -13,7 +18,14 @@ abstract class Model{
         return $this->cnx;
     }
 
-    public function executeQuery(string $query,$params = null){
+    /**
+     * Executes SQL query and prepare it if there's parameters
+     *
+     * @param string $query — Query send to the database
+     * @param array | null $params — Parameters
+     * @return false | PDOStatement — Returns the result of the query
+     */
+    public function executeQuery(string $query,array $params = null): false|PDOStatement{
 
         if($params == null){
             $res = $this->init_DB()->query($query);
@@ -26,7 +38,7 @@ abstract class Model{
     }
 
     /**
-     * Get all the default maps in the database
+     * Gets all the default maps in the database
      *
      * @return array<Map> — Returns an array of Maps
      */
@@ -54,7 +66,7 @@ abstract class Model{
     }
 
     /**
-     * Get all the default gametypes in the database
+     * Gets all the default gametypes in the database
      *
      * @return array<Gametype> — Returns an array of Gametypes
      */
@@ -109,15 +121,15 @@ abstract class Model{
     }
 
     /**
-     * Returns an Addon in the database (returns an array if not found)
+     * Gets an instance of an Addon from the database
      *
-     * @param $modName
-     * @return array|Addon
+     * @param string $addonName — Name of the addon to get
+     * @return array|Addon — Returns an Addon if exists, otherwise an error array (code 1) if it does not exist.
      */
-    public function getAddon($modName):array | Addon{
+    public function getAddon(string $addonName):array | Addon{
 
         $sql = "SELECT * FROM addon WHERE name = ?";
-        $res = $this->executeQuery($sql, [$modName]);
+        $res = $this->executeQuery($sql, [$addonName]);
         if($res->rowCount() > 0){
             $addon = new Addon($res->fetch(PDO::FETCH_ASSOC));
             $maps = array();

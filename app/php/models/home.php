@@ -3,7 +3,7 @@
 class HomeModel extends Model{
 
     /**
-     * imports an addon (only pk3 are supported)
+     * Imports an addon (only pk3 are supported) and puts it in the database
      *
      * @return void
      */
@@ -323,7 +323,7 @@ class HomeModel extends Model{
     /**
      * Checks if the addon is used in a server. if not, it's deleted
      *
-     * @param $addon
+     * @param $addonName
      * @return array[]|string[]
      */
     public function deleteAddon($addonName):array{

@@ -28,23 +28,3 @@ function loadAll(): void{
         }
     }
 }
-
-/**
- * Return all the default
- *
- * @return array
- */
-
-
-/**
- * Returns all the default gametypes
- *
- * @return array
- */
-
-
-/**
- * Returns all the default characters
- *
- * @return array
- */

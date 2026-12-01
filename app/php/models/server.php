@@ -205,7 +205,7 @@ class ServerModel extends Model{
     }
 
     /**
-     * Returns an Instance of a server
+     * Returns an Instance of a server from the database
      *
      * @param $ServerName
      * @return server|string
@@ -293,12 +293,12 @@ class ServerModel extends Model{
     }
 
     /**
-     * Updates the server config in the json file
+     * Updates the server config in the database
      *
-     * @param $server
-     * @return array|bool
+     * @param Server $server — The server object that will be updated in the database
+     * @return array — Returns an array with a message as output and a code (0 = success, 1 = failed)
      */
-    function updateServerConfig(Server $server): bool | array{
+    function updateServerConfig(Server $server): array{
         $sql = "UPDATE server SET displayName = ?, motd = ?, maxPlayers = ?, gameType = ?, map = ?, timeLimit = ?, pointLimit = ?, forceCharacter = ?, port = ?, password = ?, room = ?, masterServer = ?, allowDownload = ?, downloadSize = ? WHERE name = ?";
         $this->executeQuery($sql,[
             $server->getDisplayName(),
@@ -319,8 +319,6 @@ class ServerModel extends Model{
         ]);
 
         // Command part
-
-
 
         return array("output" => "error : Server config file not found", "code" => 1);
     }
